@@ -1,5 +1,4 @@
 import { getDictionariesSchema, createDictionarySchema, getDictionaryByVersionSchema, deleteDictionarySchema, updateDictionarySchema } from '../schemas/dictionarySchema.js'
-import { COLLECTION_NAMES } from '../config/env.js'
 
 export default async function dictionaryRoutes(fastify, options) {
 

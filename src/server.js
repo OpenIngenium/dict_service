@@ -8,6 +8,7 @@ import dictionaryRoutes from './routes/dictionary.js';
 import dictionaryContentRoutes from './routes/dictionaryContent.js';
 import vnvRoutes from './routes/vnv.js';
 import customScriptRoutes from './routes/customScript.js';
+import stepPaletteRoutes from './routes/stepPalette.js';
 import arangoPlugin from './plugins/arangodb.js';
 import authPlugin from './plugins/auth.js';
 
@@ -19,6 +20,7 @@ const envToLogger = {
         colorize: true,
         translateTime: 'SYS:standard',
         ignore: 'pid,hostname',
+        singleLine: true, 
       },
     },
   },
@@ -27,7 +29,8 @@ const envToLogger = {
 }
 const fastify = Fastify({
   logger: envToLogger[NODE_ENV] ?? true, // defaults to true if no entry matches in the map
-  bodyLimit: 100 * 1024 * 1024 
+  bodyLimit: 100 * 1024 * 1024,
+  maxParamLength: 200 
 })
 // Register Auth Plugin
 fastify.register(authPlugin, { secret: PUBLIC_PEM });
@@ -97,4 +100,5 @@ fastify.register(dictionaryRoutes, { prefix: 'api/v4'});
 fastify.register(dictionaryContentRoutes, { prefix: 'api/v4'});
 fastify.register(vnvRoutes, { prefix: 'api/v4'});
 fastify.register(customScriptRoutes, { prefix: 'api/v4'});
+fastify.register(stepPaletteRoutes, { prefix: 'api/v4'});
 export default fastify;

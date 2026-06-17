@@ -44,5 +44,7 @@ def generate_token():
     return encoded
 
 def set_header():
-    token = generate_token().decode('utf-8')
+    token = generate_token()
+    if isinstance(token, bytes):
+        token = token.decode('utf-8')
     header['Authorization'] = 'Bearer {}'.format(token)

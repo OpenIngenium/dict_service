@@ -1,43 +1,26 @@
 {
-  "name": "dict-service",
+  "name": "project_config_service",
   "version": "1.0.0",
-  "description": "REST API service for managing aerospace project dictionaries, telemetry channels, commands, EVRs, and verification scripts. Built with Fastify and ArangoDB.",
+  "description": "Ingenium Project Configuration Service which holds information like Dictionaries, Custom Scripts, V&V",
   "type": "module",
-  "main": "src/app.js",
+  "main": "app.js",
   "scripts": {
     "start": "node ./src/app.js",
-    "dev": "nodemon ./src/app.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "nodemon ./src/app.js"
   },
   "repository": {
-    "url": "https://github.com/OpenIngenium/dict-service.git", 
-    "type": "git"
+    "type": "git",
+    "url": "https://github.jpl.nasa.gov/Ingenium/project_config_service.git"
   },
-  "keywords": [
-    "aerospace",
-    "telemetry",
-    "dictionary",
-    "api",
-    "fastify",
-    "arangodb",
-    "rest",
-    "commands",
-    "evr",
-    "verification",
-    "spacecraft"
-  ],
-  "author": "OpenIngenium",
-  "license": "Apache-2.0",
-  "bugs": {
-    "url": "https://github.com/OpenIngenium/dict-service/issues"
-  },
-  "homepage": "https://github.com/OpenIngenium/dict-service#readme",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
   "dependencies": {
     "@fastify/swagger": "^9.5.1",
     "@fastify/swagger-ui": "^5.2.3",
     "arangojs": "^8.8.0",
     "dotenv": "^16.4.5",
-    "fastify": "^5.4.0",
+    "fastify": "^5.7.4",
     "jsonwebtoken": "^9.0.2",
     "pino": "^9.7.0",
     "pino-pretty": "^13.0.0"

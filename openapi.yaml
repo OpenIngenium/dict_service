@@ -1,0 +1,2381 @@
+openapi: 3.0.3
+
+info:
+  title: Ingenium Dictionary Service API
+  description: >
+    REST API for the Ingenium Dictionary Service. Manages flight/SSE dictionaries
+    (commands, EVRs, telemetry channels, MIL-1553 variables), custom scripts,
+    step palette configuration, and verification & validation items.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: Health
+    description: Service health check
+  - name: Dictionary
+    description: Dictionary version management
+  - name: Dictionary Content
+    description: Commands, EVRs, Channels, and MIL-1553 variables within a dictionary version
+  - name: Scripts
+    description: Custom script definitions
+  - name: Palette
+    description: Step palette (built-in and custom steps)
+  - name: Verification and Validation
+    description: Verification Items (VIs)
+
+# ---------------------------------------------------------------------------
+# PATHS
+# ---------------------------------------------------------------------------
+paths:
+
+  # ── Health ────────────────────────────────────────────────────────────────
+  /health:
+    get:
+      tags: [Health]
+      summary: Health check
+      description: Health check endpoint for the service.
+      security: []
+      responses:
+        '200':
+          description: Received service status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── Dictionary ─────────────────────────────────────────────────────────────
+  /dictionaries/{dictionary_type}/versions:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+    get:
+      tags: [Dictionary]
+      summary: Get a list of available versions
+      description: Returns a list of versions of the dictionary.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - name: state_filter
+          in: query
+          description: Limits the query to dictionary versions with the given state (exact match).
+          schema:
+            $ref: '#/components/schemas/DictionaryState'
+        - name: description_filter
+          in: query
+          description: Limits the query to dictionary versions matching the description (partial match).
+          schema:
+            type: string
+        - name: sort_by
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+            enum: [CREATION_DATE, VERSION, STATE]
+      responses:
+        '200':
+          description: Success. A list of all the dictionaries.
+          headers:
+            x-total-count:
+              description: The total number of resources
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dictionary'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Dictionary]
+      summary: Create a new dictionary
+      description: Creates a new dictionary version in the Ingenium Dictionary Service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DictionaryCreate'
+      responses:
+        '200':
+          description: Success. Dictionary Created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dictionary_info:
+                    $ref: '#/components/schemas/Dictionary'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    get:
+      tags: [Dictionary]
+      summary: Get details of a dictionary
+      description: Returns the details of the specified dictionary.
+      responses:
+        '200':
+          description: Success. Details of the dictionary.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dictionary'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Dictionary]
+      summary: Updates Dictionary
+      description: Updates the content of a dictionary version in the Ingenium Dictionary Service.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DictionaryUpdate'
+      responses:
+        '200':
+          description: Success. Dictionary updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  dictionary_info:
+                    $ref: '#/components/schemas/Dictionary'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Dictionary]
+      summary: Deletes a dictionary
+      description: Deletes the specified dictionary.
+      responses:
+        '204':
+          description: Success. Dictionary Deleted.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── Commands ───────────────────────────────────────────────────────────────
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    get:
+      tags: [Dictionary Content]
+      summary: Get a list of commands
+      description: Returns a list of commands based on query parameters.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/wild'
+        - name: command_stem
+          in: query
+          description: Limits (partial match) the query on command stem (aka command mnemonic).
+          schema: { type: string }
+        - name: ops_cat
+          in: query
+          description: Limits (partial match) the result on the ops category.
+          schema: { type: string }
+        - name: command_description
+          in: query
+          description: Limits the query on command description.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Success. A list of all the commands.
+          headers:
+            x-total-count:
+              description: The total number of resources
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Command'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Dictionary Content]
+      summary: Create a command
+      description: Creates a command in the specified dictionary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Command'
+      responses:
+        '201':
+          description: Success. The command is created.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Command'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds/bulk_query:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    post:
+      tags: [Dictionary Content]
+      summary: Queries commands based on a list of command stems
+      description: >
+        Queries commands based on command stems. Using POST instead of GET since
+        many stems may need to be sent. Returns up to 10000 commands.
+      requestBody:
+        required: true
+        description: Array of command stems to query for.
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: string }
+      responses:
+        '200':
+          description: Success. A list of matching commands.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Command'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds/{cmd_stem}:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+      - name: cmd_stem
+        in: path
+        required: true
+        description: The Command Stem (mnemonic).
+        schema: { type: string }
+    get:
+      tags: [Dictionary Content]
+      summary: Get details of a command
+      description: Returns the details of the specified command.
+      responses:
+        '200':
+          description: Success. The command details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Dictionary Content]
+      summary: Update a command
+      description: Updates a command in the specified dictionary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Command'
+      responses:
+        '200':
+          description: Success. The command is updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Dictionary Content]
+      summary: Delete a command
+      description: Deletes the specified command from the dictionary version.
+      responses:
+        '204':
+          description: Success. Deletion.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── EVRs ───────────────────────────────────────────────────────────────────
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    get:
+      tags: [Dictionary Content]
+      summary: Get a list of EVRs
+      description: Returns a list of EVRs based on query parameters.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/wild'
+        - name: evr_id
+          in: query
+          description: Limits (partial match) the query on evr_id.
+          schema: { type: string }
+        - name: evr_name
+          in: query
+          description: Limits (partial match) the query on evr_name.
+          schema: { type: string }
+        - name: evr_level
+          in: query
+          description: Limits (partial match) the query on EVR Level.
+          schema: { type: string }
+        - name: ops_cat
+          in: query
+          description: Limits (partial match) the result on the ops category.
+          schema: { type: string }
+        - name: evr_description
+          in: query
+          description: Limits (partial match) the query on EVR description.
+          schema: { type: string }
+        - name: evr_message
+          in: query
+          description: Limits (partial match) the query on EVR message.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Success. A list of all the EVRs.
+          headers:
+            x-total-count:
+              description: The total number of resources
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EVR'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Dictionary Content]
+      summary: Create an EVR
+      description: Creates an EVR.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/EVR'
+      responses:
+        '201':
+          description: Success. An EVR is created.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EVR'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs/bulk_query:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    post:
+      tags: [Dictionary Content]
+      summary: Queries EVRs based on a list of EVR names
+      description: >
+        Queries EVRs based on EVR names. Using POST instead of GET since many
+        names may need to be sent. Returns up to 10000 EVRs.
+      requestBody:
+        required: true
+        description: Array of EVR names to query for.
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: string }
+      responses:
+        '200':
+          description: Success. A list of matching EVRs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EVR'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs/{evr_name}:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+      - name: evr_name
+        in: path
+        required: true
+        description: The name of the EVR.
+        schema: { type: string }
+    get:
+      tags: [Dictionary Content]
+      summary: Get details of a given EVR
+      description: Returns the details of the EVR specified.
+      responses:
+        '200':
+          description: Success. An EVR.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EVR'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Dictionary Content]
+      summary: Update an EVR
+      description: Updates an EVR in the specified dictionary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EVR'
+      responses:
+        '200':
+          description: Success. The EVR is updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EVR'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Dictionary Content]
+      summary: Delete an EVR
+      description: Deletes the specified EVR from the dictionary version.
+      responses:
+        '204':
+          description: Success. Deletion.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── Channels ───────────────────────────────────────────────────────────────
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    get:
+      tags: [Dictionary Content]
+      summary: Get a list of channels
+      description: Returns a list of telemetry channels based on query parameters.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/wild'
+        - name: channel_name
+          in: query
+          description: Limits (partial match) the query on channel_name.
+          schema: { type: string }
+        - name: ops_cat
+          in: query
+          description: Limits (partial match) the result on the ops category.
+          schema: { type: string }
+        - name: description
+          in: query
+          description: Limits (partial match) the query on channel description.
+          schema: { type: string }
+        - name: derived
+          in: query
+          description: Limits the query on whether the channel is ground derived.
+          schema:
+            type: string
+            enum: [Yes, No]
+        - name: channel_id
+          in: query
+          description: Limits (partial match) the query on channel id (e.g. THRM-3012).
+          schema: { type: string }
+      responses:
+        '200':
+          description: Success. A list of all the channels.
+          headers:
+            x-total-count:
+              description: The total number of resources
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Channel'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Dictionary Content]
+      summary: Create a Telemetry Channel
+      description: Creates a Telemetry Channel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Channel'
+      responses:
+        '201':
+          description: Success. A Channel is created.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Channel'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels/bulk_query:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    post:
+      tags: [Dictionary Content]
+      summary: Queries channels based on a list of channel names
+      description: >
+        Queries channels based on channel names. Using POST instead of GET since
+        many names may need to be sent. Returns up to 10000 channels.
+      requestBody:
+        required: true
+        description: Array of Channel names to query for.
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: string }
+      responses:
+        '200':
+          description: Success. A list of matching Channels.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Channel'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels/{channel_name}:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+      - name: channel_name
+        in: path
+        required: true
+        description: The name of the telemetry channel.
+        schema: { type: string }
+    get:
+      tags: [Dictionary Content]
+      summary: Get details of a given channel
+      description: Returns the specifics of the Channel specified.
+      responses:
+        '200':
+          description: Success. A Channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Dictionary Content]
+      summary: Update a channel
+      description: Updates a channel in the specified dictionary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Channel'
+      responses:
+        '200':
+          description: Success. The channel is updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Dictionary Content]
+      summary: Delete a Channel
+      description: Deletes the specified channel from the dictionary version.
+      responses:
+        '204':
+          description: Success. Deletion.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── MIL-1553 ──────────────────────────────────────────────────────────────
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    get:
+      tags: [Dictionary Content]
+      summary: Get a list of MIL-1553 variables
+      description: Returns a list of 1553 variables based on query parameters.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/wild'
+        - name: mil1553_name
+          in: query
+          description: Limits (partial match) the query on MIL-1553 variable name.
+          schema: { type: string }
+        - name: ops_cat
+          in: query
+          description: Limits (partial match) the result on the ops category.
+          schema: { type: string }
+        - name: output_type
+          in: query
+          description: Type of the variable.
+          schema:
+            type: string
+            enum: [INT, UINT, BIN, FLOAT, HEX]
+        - name: description
+          in: query
+          description: Limits (partial match) the query on variable description.
+          schema: { type: string }
+        - name: remote_terminal
+          in: query
+          description: Limits (partial match) the query on 1553 remote terminal number.
+          schema: { type: integer }
+        - name: sub_address
+          in: query
+          description: Limits (partial match) the query on the 1553 sub-address.
+          schema: { type: integer }
+        - name: transmit_receive
+          in: query
+          description: Limits the query on whether the variable is for transmit or receive.
+          schema:
+            type: string
+            enum: [TRANSMIT, RECEIVE]
+      responses:
+        '200':
+          description: Success. A list of MIL-1553 variables.
+          headers:
+            x-total-count:
+              description: The total number of resources
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mil1553Variable'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Dictionary Content]
+      summary: Create a MIL-1553 Variable
+      description: Creates a MIL-1553 Variable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/Mil1553Variable'
+      responses:
+        '201':
+          description: Success. A MIL-1553 Variable is created.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mil1553Variable'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553/bulk_query:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+    post:
+      tags: [Dictionary Content]
+      summary: Queries MIL-1553 variables based on a list of names
+      description: >
+        Queries MIL-1553 variables based on names. Using POST instead of GET since
+        many names may need to be sent. Returns up to 10000 variables.
+      requestBody:
+        required: true
+        description: Array of MIL-1553 names to query for.
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: string }
+      responses:
+        '200':
+          description: Success. A list of matching MIL-1553 variables.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Mil1553Variable'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553/{mil1553_name}:
+    parameters:
+      - $ref: '#/components/parameters/dictionary_type'
+      - $ref: '#/components/parameters/dictionary_version'
+      - name: mil1553_name
+        in: path
+        required: true
+        description: The name of the MIL-1553 variable.
+        schema: { type: string }
+    get:
+      tags: [Dictionary Content]
+      summary: Get details of a given MIL-1553 variable
+      description: Returns the specifics of the 1553 variable specified.
+      responses:
+        '200':
+          description: Success. 1553 details provided.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mil1553Variable'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Dictionary Content]
+      summary: Update a MIL-1553 variable
+      description: Updates a MIL-1553 variable in the specified dictionary.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Mil1553Variable'
+      responses:
+        '200':
+          description: Success. The MIL-1553 variable is updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Mil1553Variable'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Dictionary Content]
+      summary: Delete a MIL-1553 variable
+      description: Deletes the specified MIL-1553 variable from the dictionary version.
+      responses:
+        '204':
+          description: Success. Deletion.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── Custom Scripts ─────────────────────────────────────────────────────────
+  /custom_scripts:
+    get:
+      tags: [Scripts]
+      summary: Get list of all scripts registered in Ingenium
+      description: Get list of all scripts registered in Ingenium.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/wild'
+        - name: script_path
+          in: query
+          description: Limits (partial match) the query on custom script path.
+          schema: { type: string }
+        - name: script_name
+          in: query
+          description: Limits (partial match) the query on custom script name.
+          schema: { type: string }
+        - name: description
+          in: query
+          description: Limits (partial match) the query on script description.
+          schema: { type: string }
+        - name: status
+          in: query
+          description: Limits (partial match) the query on script status.
+          schema:
+            type: string
+            enum: [ACTIVE, INACTIVE]
+      responses:
+        '200':
+          description: Success. A list of all the custom scripts.
+          headers:
+            x-total-count:
+              description: The total number of scripts
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomScript'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Scripts]
+      summary: Create a definition of a custom script in Ingenium
+      description: Create a custom script definition. script_id and spec_hash are auto-generated by the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/CustomScriptCreate'
+      responses:
+        '201':
+          description: Success. Custom Script Dictionary updated.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomScript'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /custom_scripts/bulk_query:
+    post:
+      tags: [Scripts]
+      summary: Queries custom scripts based on script IDs
+      description: >
+        Queries custom scripts based on script IDs. Using POST instead of GET
+        since many IDs may need to be sent. Returns up to 10000 scripts.
+      requestBody:
+        required: true
+        description: A list of script IDs to query.
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: string }
+      responses:
+        '200':
+          description: Success. Returns custom scripts matching the provided IDs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomScript'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /custom_scripts/{script_id}:
+    parameters:
+      - name: script_id
+        in: path
+        required: true
+        description: Unique id of the script.
+        schema: { type: string }
+    get:
+      tags: [Scripts]
+      summary: Gets details of a single script
+      description: Gets the details on a single custom script.
+      responses:
+        '200':
+          description: Success. Details on specific script.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomScript'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Scripts]
+      summary: Update the status of a custom script in Ingenium
+      description: Update a custom script definition. spec_hash is auto-regenerated on update.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomScriptUpdate'
+      responses:
+        '200':
+          description: Success. Custom Script Dictionary updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomScript'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Scripts]
+      summary: Deletes a custom script in Ingenium
+      description: Deletes a custom script definition. Fails if step palette entries reference this script.
+      responses:
+        '204':
+          description: Success. Script deleted.
+        '409':
+          description: Conflict. Cannot delete because step palette entries reference this script.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    example: Conflict
+                  message:
+                    type: string
+                    example: "Cannot delete custom script: N step palette entry(s) reference this script_id"
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── Step Palette – Built-in ────────────────────────────────────────────────
+  /step_palette/built_in:
+    get:
+      tags: [Palette]
+      summary: Get a list of all built-in steps contained in the step palette
+      description: Get a list of all built-in steps contained in the step palette.
+      parameters:
+        - name: step_type
+          in: query
+          description: Limits (partial match) the query on step_type of built-in steps.
+          schema:
+            $ref: '#/components/schemas/BuiltInStepTypeEnum'
+        - name: step_display_name
+          in: query
+          description: Limits (partial match) the query on names of built-in steps.
+          schema: { type: string }
+        - name: enable_disable
+          in: query
+          description: Limits (partial match) the query on whether a step is enabled or disabled.
+          schema:
+            type: string
+            enum: [ENABLE, DISABLE]
+      responses:
+        '200':
+          description: Success. A list of all the built-in steps in the palette.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaletteBuiltInStep'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /step_palette/built_in/{step_type}:
+    parameters:
+      - name: step_type
+        in: path
+        required: true
+        description: Type of built-in step.
+        schema:
+          $ref: '#/components/schemas/BuiltInStepTypeEnum'
+    patch:
+      tags: [Palette]
+      summary: Update a built-in step in the step palette
+      description: Update a built-in step in the step palette.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaletteBuiltInStepPatch'
+      responses:
+        '200':
+          description: Success. Step Updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaletteBuiltInStep'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── Step Palette – Custom ──────────────────────────────────────────────────
+  /step_palette/custom:
+    get:
+      tags: [Palette]
+      summary: Get a list of all custom steps contained in the step palette
+      description: Get a list of all steps contained in the step palette.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/wild'
+        - name: step_display_name
+          in: query
+          description: Limits (partial match) the query on steps in the palette.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Success. A list of all the custom steps in the palette.
+          headers:
+            x-total-count:
+              description: The total number of steps
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaletteCustomStepResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Palette]
+      summary: Add custom step(s) to the palette
+      description: Add custom step(s) to the palette.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/PaletteCustomStep'
+      responses:
+        '201':
+          description: Success. Custom Scripts added to the palette.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaletteCustomStepResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /step_palette/custom/bulk_query:
+    post:
+      tags: [Palette]
+      summary: Queries custom steps based on step IDs
+      description: >
+        Queries custom steps based on step IDs. Using POST instead of GET
+        since many IDs may need to be sent.
+      requestBody:
+        required: true
+        description: A list of step IDs to query.
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: string }
+      responses:
+        '200':
+          description: Success. Returns custom steps matching the provided IDs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaletteCustomStepResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /step_palette/custom/{step_id}:
+    parameters:
+      - name: step_id
+        in: path
+        required: true
+        description: The custom script ID (or built-in hardcoded ID).
+        schema: { type: string }
+    get:
+      tags: [Palette]
+      summary: Get a specific custom step in the step palette
+      description: Get a specific custom step in the step palette.
+      responses:
+        '200':
+          description: Success. The details of a specific step in the palette.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaletteCustomStepResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Palette]
+      summary: Update a custom step in the palette
+      description: Update a custom step in the palette.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaletteCustomStepPatch'
+      responses:
+        '200':
+          description: Success. Custom Script Dictionary updated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaletteCustomStepResponse'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Palette]
+      summary: Delete a custom step in the palette
+      description: Delete a custom step in the palette.
+      responses:
+        '204':
+          description: Success. Step in step palette deleted.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  # ── Verification & Validation ──────────────────────────────────────────────
+  /vnv/vis:
+    get:
+      tags: [Verification and Validation]
+      summary: Get list of all verification items
+      description: Get list of all verification items.
+      parameters:
+        - $ref: '#/components/parameters/sort'
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
+        - $ref: '#/components/parameters/wild'
+        - name: vi_id
+          in: query
+          description: Limits (partial match) the query on vi_id.
+          schema: { type: string }
+        - name: vi_name
+          in: query
+          description: Limits (partial match) the query on vi_name.
+          schema: { type: string }
+        - name: sort_by
+          in: query
+          description: Field to sort by.
+          schema:
+            type: string
+            enum: [VI_ID, VI_OWNER, VI_NAME, VI_TYPE, VI_TEXT, VA_NAME]
+        - name: vi_owner
+          in: query
+          description: Limits (partial match) the query on verification item point of contact.
+          schema: { type: string }
+        - name: va_name
+          in: query
+          description: Limits (partial match) the query on which verification activities the VI is linked to.
+          schema: { type: string }
+        - name: vi_type
+          in: query
+          description: Limits (partial match) the query on the type of VI.
+          schema: { type: string }
+        - name: vi_text
+          in: query
+          description: Limits (partial match) the query on the VI text.
+          schema: { type: string }
+        - name: va_poc
+          in: query
+          description: Limits (partial match) the query on verification activity point of contact.
+          schema: { type: string }
+        - name: vac_name
+          in: query
+          description: Limits (partial match) the query on the name of the VAC.
+          schema: { type: string }
+      responses:
+        '200':
+          description: Success. A list of all verification items.
+          headers:
+            x-total-count:
+              description: The total number of verification items
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VerificationItem'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    post:
+      tags: [Verification and Validation]
+      summary: Create a definition of a VI in Ingenium
+      description: Create a definition of a Verification Item in Ingenium.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/VerificationItem'
+      responses:
+        '201':
+          description: Success. VI Created.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VerificationItem'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /vnv/vis/bulk_query:
+    post:
+      tags: [Verification and Validation]
+      summary: Query VIs based on VI IDs
+      description: >
+        Verification items. POST is used instead of GET since we need to pass
+        many VI IDs in the request body. Returns up to 10000 VIs.
+      requestBody:
+        required: true
+        description: Array of VI IDs to query for.
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { type: string }
+      responses:
+        '200':
+          description: Success. A list of matching verification items.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VerificationItem'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+  /vnv/vis/{vi_id}:
+    parameters:
+      - name: vi_id
+        in: path
+        required: true
+        description: The unique ID of a verification item.
+        schema: { type: string }
+    get:
+      tags: [Verification and Validation]
+      summary: Details for a given verification item
+      description: Details for a given verification item.
+      responses:
+        '200':
+          description: Success. Details for a given verification item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationItem'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    patch:
+      tags: [Verification and Validation]
+      summary: Updates a given verification item
+      description: Updates a given verification item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationItem'
+      responses:
+        '200':
+          description: Success. Updated a verification item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationItem'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+    delete:
+      tags: [Verification and Validation]
+      summary: Delete a given verification item
+      description: Delete for a given verification item.
+      responses:
+        '204':
+          description: Success. VI Deleted.
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+
+# ---------------------------------------------------------------------------
+# COMPONENTS
+# ---------------------------------------------------------------------------
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  # ── Reusable Parameters ────────────────────────────────────────────────────
+  parameters:
+    dictionary_type:
+      name: dictionary_type
+      in: path
+      required: true
+      description: Type of Dictionary (sse/flight).
+      schema:
+        type: string
+        enum: [sse, flight]
+
+    dictionary_version:
+      name: dictionary_version
+      in: path
+      required: true
+      description: Version of the specific dictionary type.
+      schema:
+        type: string
+
+    sort:
+      name: sort
+      in: query
+      description: Orders the results by element name (alphabetic – ascending/descending).
+      schema:
+        type: string
+        enum: [ASC, DESC]
+
+    limit:
+      name: limit
+      in: query
+      description: Limit on the number of returned results.
+      schema:
+        type: integer
+        default: 20
+
+    offset:
+      name: offset
+      in: query
+      description: Offset for pagination.
+      schema:
+        type: integer
+
+    wild:
+      name: wild
+      in: query
+      description: Modifies search fields to use search optimized (true) vs. typeahead optimized (false).
+      schema:
+        type: boolean
+        default: false
+
+  # ── Reusable Responses ─────────────────────────────────────────────────────
+  responses:
+    BadRequest:
+      description: Bad Request – The request could not be understood by the server due to malformed syntax.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ValidationError'
+
+    Unauthorized:
+      description: Unauthorized – Authentication is required and has failed or has not yet been provided.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+
+    Forbidden:
+      description: Forbidden – The server understood the request but refuses to authorize it.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+
+    NotFound:
+      description: Not Found – The server cannot find the requested resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+
+    InternalServerError:
+      description: Internal Server Error – The server encountered an unexpected condition.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+
+  # ── Schemas ────────────────────────────────────────────────────────────────
+  schemas:
+
+    # Shared error models
+    ErrorMessage:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: A human-readable error message
+
+    ValidationError:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          description: A human-readable error message
+        details:
+          type: array
+          description: Array of validation issues
+          items:
+            type: object
+            required: [message]
+            properties:
+              instancePath: { type: string }
+              message: { type: string }
+              keyword: { type: string }
+              params: { type: object }
+      example:
+        message: Request data validation failed. One or more fields are invalid.
+        details:
+          - instancePath: /email
+            message: must be a valid email
+            keyword: format
+            params:
+              format: email
+
+    # Health
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: Current status of service
+
+    # Dictionary
+    DictionaryState:
+      type: string
+      enum: [NOT_PUBLISHED, PUBLISHED, RETIRED, RELEASED]
+
+    Dictionary:
+      type: object
+      properties:
+        creation_date:
+          type: string
+          description: The date the dictionary version was created in Ingenium
+        dictionary_version:
+          type: string
+          description: Dictionary Version (must be unique per dictionary type)
+        dictionary_type:
+          type: string
+          description: Type of Dictionary (sse/flight)
+          enum: [sse, flight]
+        dictionary_description:
+          type: string
+          description: Description of the dictionary
+        state:
+          $ref: '#/components/schemas/DictionaryState'
+
+    DictionaryCreate:
+      type: object
+      required: [dictionary_version, state]
+      properties:
+        dictionary_description:
+          type: string
+          description: Description of the dictionary version
+        dictionary_version:
+          type: string
+          description: Dictionary Version
+        state:
+          $ref: '#/components/schemas/DictionaryState'
+
+    DictionaryUpdate:
+      type: object
+      properties:
+        dictionary_description:
+          type: string
+          description: Description of the version of the dictionaries
+        state:
+          $ref: '#/components/schemas/DictionaryState'
+
+    # Shared sub-schemas
+    Enumeration:
+      type: object
+      properties:
+        symbol:
+          type: string
+          description: Display value of the enumeration
+        numeric:
+          type: integer
+          description: Numeric value of the enumeration
+
+    AllowableRange:
+      type: object
+      properties:
+        min_value:
+          type: string
+          description: Minimum Value for the Range
+        max_value:
+          type: string
+          description: Maximum Value for the Range
+
+    # Commands
+    CommandArgument:
+      type: object
+      description: Definition of a single flight command argument
+      properties:
+        argument_type:
+          type: string
+          description: Type of the argument
+          enum: [INT, UINT, STRING, FLOAT, BOOL, TIME, ENUM, ROL]
+        argument_size:
+          type: integer
+          description: Size of the argument
+        argument_description:
+          type: string
+          description: Description of the argument (if available)
+        repeat_arg:
+          type: string
+          description: >
+            A repeat argument (repeat args can be repeated in the order they are
+            in multiple times).
+          enum: [Yes, No]
+        allowable_ranges:
+          type: array
+          description: Array of allowable ranges (if not present – everything is allowed)
+          items:
+            $ref: '#/components/schemas/AllowableRange'
+        enumerations:
+          type: array
+          description: Used if the argument_type is ENUM
+          items:
+            $ref: '#/components/schemas/Enumeration'
+
+    Command:
+      type: object
+      properties:
+        command_stem:
+          type: string
+          description: The command stem (or mnemonic)
+        operations_category:
+          type: string
+          description: The operations category of the command
+        cmd_description:
+          type: string
+          description: Description of the command
+        restricted_modes:
+          type: array
+          description: List of Restricted Modes for this Command
+          items: { type: string }
+        cmd_type:
+          type: string
+          description: >
+            If the project uses different command types (e.g. HW vs. FSW vs. SIM)
+        repeat_min:
+          type: integer
+          description: Minimum number of times the repeat set must be present
+        repeat_max:
+          type: integer
+          description: Maximum number of times the repeat set must be present
+        arguments:
+          type: array
+          description: Array of arguments. Note that the position of the arguments is important to maintain.
+          items:
+            $ref: '#/components/schemas/CommandArgument'
+
+    # EVRs
+    EVR:
+      type: object
+      properties:
+        evr_name:
+          type: string
+          description: The name of the EVR
+        evr_id:
+          type: string
+          description: The ID of the EVR (format in hex)
+        operations_category:
+          type: string
+          description: The operations category of the EVR
+        evr_description:
+          type: string
+          description: Description of the EVR (note this is not always populated)
+        evr_message:
+          type: string
+          description: EVR display message
+        evr_level:
+          type: string
+          description: Level of the EVR
+
+    # Channels
+    Channel:
+      type: object
+      properties:
+        channel_name:
+          type: string
+          description: The name of the channel
+        channel_id:
+          type: string
+          description: The ID of the channel
+        operations_category:
+          type: string
+          description: The operations category of the channel
+        description:
+          type: string
+          description: Description of the telemetry channel
+        derived:
+          type: string
+          description: Whether the channel is ground derived
+          enum: [Yes, No]
+        eu_present:
+          type: string
+          description: Indicates if an engineering unit value is defined for the channel
+          enum: [Yes, No]
+        type:
+          type: string
+          enum: [integer, unsigned, string, float, boolean, time, enum]
+        bit_size:
+          type: integer
+        enumerations:
+          type: array
+          description: Used if the type is ENUM
+          items:
+            $ref: '#/components/schemas/Enumeration'
+
+    # MIL-1553
+    Mil1553Variable:
+      type: object
+      properties:
+        mil1553_name:
+          type: string
+          description: Variable name of the 1553 measurement
+        description:
+          type: string
+          description: Description of the 1553 variable
+        operations_category:
+          type: string
+          description: The operations category of the 1553 variable
+        output_type:
+          type: string
+          description: Type of the variable
+          enum: [INT, UINT, BIN, FLOAT, HEX]
+        sub_address:
+          type: integer
+          description: The sub-address for the 1553 variable
+        remote_terminal:
+          type: integer
+          description: The remote terminal for the 1553 variable
+        transmit_receive:
+          type: string
+          description: Whether the 1553 variable is for Transmitting or Receiving
+          enum: [TRANSMIT, RECEIVE]
+        eu_present:
+          type: string
+          description: Indicates if an engineering unit value is defined for the channel
+          enum: [Yes, No]
+        enumerations:
+          type: array
+          description: Used if the type is ENUM
+          items:
+            $ref: '#/components/schemas/Enumeration'
+
+    # Custom Scripts
+    ScriptEnumeration:
+      type: object
+      properties:
+        symbol:
+          type: string
+          description: Display value of the enumeration
+        numeric:
+          type: integer
+          description: Numeric value of the enumeration
+
+    ScriptInput:
+      type: object
+      description: Definition of a single custom script input
+      properties:
+        name:
+          type: string
+          description: The name of the input (the "key")
+        description:
+          type: string
+          description: Description of the input field
+        phase:
+          type: string
+          description: Whether the script input is an authoring or execution phase input
+          enum: [AUTHORING, EXECUTION]
+        input_required:
+          type: string
+          description: Whether the input is required or optional
+          enum: [YES, NO]
+        type:
+          type: string
+          description: Type of the argument
+          enum:
+            - INT
+            - STRING
+            - FLOAT
+            - ENUM
+            - DATA_PATH
+            - TIME
+            - BOOL
+            - FLIGHT_COMMAND
+            - SIM_COMMAND
+            - FLIGHT_EVR
+            - FLIGHT_TELEM
+            - SIM_EVR
+            - SIM_TELEM
+            - VERIFICATION_COND
+        enumerations:
+          type: array
+          description: Used if the argument_type is ENUM
+          items:
+            $ref: '#/components/schemas/ScriptEnumeration'
+        default_value:
+          type: string
+          description: This value will be used to pre-populate the input field, if provided
+
+    ScriptOutput:
+      type: object
+      description: Definition of a single custom script output
+      properties:
+        name:
+          type: string
+          description: The name of the output (the "key")
+        description:
+          type: string
+          description: Description of the output field
+        type:
+          type: string
+          description: Type of the argument
+          enum: [INT, STRING, FLOAT, FILE, IMAGE, SERIES]
+
+    ScriptOutputArrayField:
+      type: object
+      description: Definition of a single custom script output within an array
+      properties:
+        name:
+          type: string
+          description: The name of the output (the "key")
+        description:
+          type: string
+          description: Description of the output field
+        visible:
+          type: string
+          description: Whether the field is displayed in the array table or in the mouseover details
+          enum: [YES, NO]
+        type:
+          type: string
+          description: Type of the argument
+          enum: [INT, STRING, FLOAT]
+
+    ScriptOutputArray:
+      type: object
+      description: Definition of an array of outputs that can be repeated
+      properties:
+        name:
+          type: string
+          description: The name of the output array (the "key")
+        description:
+          type: string
+          description: Description of the output array
+        max_entries:
+          type: integer
+          description: Maximum number of entries (should not exceed ~10)
+        outputs:
+          type: array
+          description: Array of ScriptOutputArrayFields
+          items:
+            $ref: '#/components/schemas/ScriptOutputArrayField'
+
+    ScriptEntry:
+      type: object
+      description: Definition of a group of inputs and outputs (with a pass/fail status)
+      properties:
+        display_field:
+          type: string
+          description: The name of an output field that will be displayed as the primary results
+        entry_inputs:
+          type: array
+          description: Input fields for the entry
+          items:
+            $ref: '#/components/schemas/ScriptInput'
+        entry_outputs:
+          type: array
+          description: Output fields for the entry
+          items:
+            $ref: '#/components/schemas/ScriptOutput'
+        entry_output_array:
+          $ref: '#/components/schemas/ScriptOutputArray'
+
+    ScriptLayoutPosition:
+      type: object
+      properties:
+        row:
+          type: integer
+          description: Vertical position of the field in the UI (starting at 1)
+        column:
+          type: integer
+          description: Horizontal position of the field in the UI (starting at 1, max 12)
+          minimum: 1
+          maximum: 12
+        width:
+          type: integer
+          description: Nominal width of a field expressed as columns (1–12)
+          minimum: 1
+          maximum: 12
+        height:
+          type: integer
+          description: Nominal height of a field (in rows)
+        align:
+          type: string
+          description: Alignment within column
+          enum: [LEFT, RIGHT, CENTER]
+
+    ScriptLayoutLabel:
+      type: object
+      properties:
+        label_content:
+          type: string
+          description: The content of the label
+        label_loc:
+          type: string
+          description: Where the label is placed relative to the content
+          enum: [LEFT, RIGHT, TOP, BOTTOM]
+        label_align:
+          type: string
+          description: How the label is aligned in its location relative to its content
+          enum: [LEFT, RIGHT, CENTER]
+
+    ScriptMouseoverElement:
+      type: object
+      properties:
+        field_name:
+          type: string
+          description: The variable to display (must match a field defined in custom script)
+        display_name:
+          type: string
+          description: The human-readable display name for the field
+
+    ScriptMouseover:
+      type: object
+      properties:
+        mouseover_elements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScriptMouseoverElement'
+
+    ScriptSectionLayout:
+      type: object
+      properties:
+        entry:
+          type: string
+          description: >
+            Indicates if the section is an entry and can repeat multiple times.
+            There can only be one entry per custom script.
+          enum: [TRUE, FALSE]
+        header:
+          type: object
+          properties:
+            headerlayout:
+              type: array
+              description: A Header is visible at L2 and can contain individual fields, displays, and icons.
+              items:
+                type: object
+        content:
+          type: object
+          properties:
+            contentlayout:
+              type: array
+              description: Content is visible at L3 and can contain individual fields, displays, icons, and images.
+              items:
+                type: object
+        results:
+          type: object
+          properties:
+            resultslayout:
+              type: array
+              description: Results are visible at L2 and can contain all outputs.
+              items:
+                type: object
+
+    CustomScript:
+      type: object
+      properties:
+        script_id:
+          type: string
+          description: Unique ID of the script. Auto-generated by server on create.
+        spec_hash:
+          type: string
+          description: SHA 256 hash of the script specification (all fields except script_id). Auto-generated by server on create and update.
+        script_path:
+          type: string
+          description: Path to the script
+        script_name:
+          type: string
+          description: Name of the script
+        is_command:
+          type: string
+          description: Whether the script should be considered a "command" for automatic execution
+          enum: ['true', 'false']
+        description:
+          type: string
+          description: Description of the script
+        hash:
+          type: string
+          description: SHA-256 hash of the script
+        status:
+          type: string
+          description: Status of the script
+          enum: [ACTIVE, INACTIVE]
+        inputs:
+          type: array
+          description: Array of script inputs
+          items:
+            $ref: '#/components/schemas/ScriptInput'
+        entries:
+          type: array
+          description: Input and output fields of entry
+          items:
+            $ref: '#/components/schemas/ScriptEntry'
+        outputs:
+          type: array
+          description: Array of outputs
+          items:
+            $ref: '#/components/schemas/ScriptOutput'
+        output_array:
+          $ref: '#/components/schemas/ScriptOutputArray'
+        layout:
+          type: array
+          description: Adds advanced layout options to the custom script
+          items:
+            $ref: '#/components/schemas/ScriptSectionLayout'
+
+    CustomScriptCreate:
+      type: object
+      properties:
+        script_path:
+          type: string
+          description: Path to the script
+        script_name:
+          type: string
+          description: Name of the script
+        is_command:
+          type: string
+          description: Whether the script should be considered a "command" for automatic execution
+          enum: ['true', 'false']
+        description:
+          type: string
+          description: Description of the script
+        hash:
+          type: string
+          description: SHA-256 hash of the script
+        status:
+          type: string
+          description: Status of the script
+          enum: [ACTIVE, INACTIVE]
+        inputs:
+          type: array
+          description: Array of script inputs
+          items:
+            $ref: '#/components/schemas/ScriptInput'
+        entries:
+          type: array
+          description: Input and output fields of entry
+          items:
+            $ref: '#/components/schemas/ScriptEntry'
+        outputs:
+          type: array
+          description: Array of outputs
+          items:
+            $ref: '#/components/schemas/ScriptOutput'
+        output_array:
+          $ref: '#/components/schemas/ScriptOutputArray'
+        layout:
+          type: array
+          description: Adds advanced layout options to the custom script
+          items:
+            $ref: '#/components/schemas/ScriptSectionLayout'
+
+    CustomScriptUpdate:
+      description: All fields except script_id and spec_hash can be updated.
+      type: object
+      properties:
+        script_path:
+          type: string
+          description: Path to the script
+        script_name:
+          type: string
+          description: Name of the script
+        is_command:
+          type: string
+          description: Whether the script should be considered a "command" for automatic execution
+          enum: ['true', 'false']
+        description:
+          type: string
+          description: Description of the script
+        hash:
+          type: string
+          description: SHA-256 hash of the script
+        status:
+          type: string
+          description: Status of the script
+          enum: [ACTIVE, INACTIVE]
+        inputs:
+          type: array
+          description: Array of script inputs
+          items:
+            $ref: '#/components/schemas/ScriptInput'
+        entries:
+          type: array
+          description: Input and output fields of entry
+          items:
+            $ref: '#/components/schemas/ScriptEntry'
+        outputs:
+          type: array
+          description: Array of outputs
+          items:
+            $ref: '#/components/schemas/ScriptOutput'
+        output_array:
+          $ref: '#/components/schemas/ScriptOutputArray'
+        layout:
+          type: array
+          description: Adds advanced layout options to the custom script
+          items:
+            $ref: '#/components/schemas/ScriptSectionLayout'
+
+    # Step Palette
+    BuiltInStepTypeEnum:
+      type: string
+      enum:
+        - MANUAL_INPUT
+        - MANUAL_EIP
+        - VENUE_CONFIG_MANUAL
+        - ENVIRONMENT_MANUAL
+        - GDS_MANUAL
+        - QUERY_EVR
+        - VERIFY_EHA
+        - WAIT_EHA
+        - BUS_1553
+        - WAIT_EVR
+        - LIST_DATA_PRODUCTS
+        - WAIT_DATA_PRODUCTS
+        - CMD
+        - CMD_FILE
+        - CMD_SCMF
+        - CMD_SSE
+        - MANUAL_VERIFICATION
+        - CUSTOM_SCRIPT
+        - WAIT
+        - TIME_REFERENCE
+        - SECTION
+        - PROCEDURE_SECTION
+        - PARAGRAPH
+        - VERIFICATION_ITEM
+        - VERIFICATION_ITEM_STATUS
+
+    PaletteBuiltInStep:
+      type: object
+      properties:
+        step_type:
+          $ref: '#/components/schemas/BuiltInStepTypeEnum'
+        step_display_name:
+          type: string
+          description: The display name for a given step
+        palette_category:
+          type: string
+          description: The category or header for the step (e.g. Telemetry)
+        enable_disable:
+          type: string
+          description: Whether the step is enabled in the palette
+          enum: [ENABLE, DISABLE]
+        comp:
+          type: string
+          description: The component name used to render this step in the UI
+        category:
+          type: string
+          description: The execution category of the step (e.g. organization, executable, non_executable)
+          enum: [organization, executable, non_executable]
+        path:
+          type: string
+          description: The path key used for routing/storage of this step type
+        is_nestable:
+          type: boolean
+          description: Whether this step type can contain nested child steps
+
+    PaletteBuiltInStepPatch:
+      type: object
+      properties:
+        step_display_name:
+          type: string
+          description: The display name for a given step
+        palette_category:
+          type: string
+          description: The category or header for the step (e.g. Telemetry)
+        enable_disable:
+          type: string
+          description: Whether the step is enabled in the palette
+          enum: [ENABLE, DISABLE]
+
+    PaletteCustomStep:
+      type: object
+      required: [step_id]
+      properties:
+        step_id:
+          type: string
+          description: The custom script ID (references custom_script.script_id). step_hash and step_path are fetched from custom_script automatically.
+        step_display_name:
+          type: string
+          description: The display name for a given step
+        palette_category:
+          type: string
+          description: The category or header for the step (e.g. Telemetry)
+
+    PaletteCustomStepResponse:
+      type: object
+      properties:
+        step_id:
+          type: string
+          description: The custom script ID (or built-in hardcoded ID)
+        step_hash:
+          type: string
+          description: The hash of the custom script
+        step_path:
+          type: string
+          description: The path to the custom script
+        spec_hash:
+          type: string
+          description: SHA-256 hash of the custom script specification (fetched from custom_script on create)
+        step_display_name:
+          type: string
+          description: The display name for a given step
+        palette_category:
+          type: string
+          description: The category or header for the step (e.g. Telemetry)
+        comp:
+          type: string
+          description: The component name used to render this step in the UI (always custom-script-element)
+        category:
+          type: string
+          description: The execution category of the step (always executable for custom steps)
+          enum: [executable]
+        path:
+          type: string
+          description: The path key used for routing/storage of this step type (always custom_script_steps)
+        is_nestable:
+          type: boolean
+          description: Whether this step type can contain nested child steps (always false for custom steps)
+
+    PaletteCustomStepPatch:
+      type: object
+      properties:
+        step_display_name:
+          type: string
+          description: The display name for a given step
+        palette_category:
+          type: string
+          description: The category or header for the step (e.g. Telemetry)
+
+    # Verification & Validation
+    VerificationItem:
+      type: object
+      properties:
+        vi_id:
+          type: string
+          description: Unique ID for the Verification Item (user generated, enforced via XML schema)
+        vi_name:
+          type: string
+          description: Unique Name for the Verification Item (requirement short text, channel name, etc.)
+        vi_owner:
+          type: string
+          description: Owner of this requirement
+        vi_type:
+          type: string
+          description: >
+            Type of Verification Item. Not constrained but expected to be
+            REQUIREMENT, CHANNEL, COMMAND, etc.
+        vi_text:
+          type: string
+          description: >
+            Text of the verification item. Could be requirement text,
+            command/channel description, etc.
+        vas:
+          type: array
+          description: List of Verification Activities associated with the Verification Item
+          items: { type: string }
+        vacs:
+          type: array
+          description: List of Verification Activity Collections associated with the Verification Item
+          items: { type: string }

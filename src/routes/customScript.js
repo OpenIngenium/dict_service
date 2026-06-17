@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import {
   getCustomScriptsSchema,
   createCustomScriptSchema,
@@ -18,31 +19,49 @@ export default async function customScriptRoutes(fastify, options) {
     handler: async (request, reply) => {
       const newCustomScripts = request.body;
       try {
+        const scriptPaths = newCustomScripts
+          .map(script => script.script_path)
+          .filter(path => path !== undefined && path !== null);
 
-        // Step 1: Check for existing scripts with same script_id
-        const scriptIds = newCustomScripts
-          .map(script => script.script_id)
-          .filter(Boolean);
+        const uniquePathsSet = new Set(scriptPaths);
+        if (uniquePathsSet.size !== scriptPaths.length) {
+          const duplicates = scriptPaths.filter((path, index) => scriptPaths.indexOf(path) !== index);
+          return reply.code(400).send({
+            error: 'Bad Request',
+            message: `Duplicate script_path values in request: ${[...new Set(duplicates)].join(', ')}`
+          });
+        }
 
-        if (scriptIds.length > 0) {
-          const query = `
-          FOR doc IN custom_script
-            FILTER doc.script_id IN @scriptIds
-            RETURN doc.script_id
-        `;
-          const cursor = await fastify.db.query(query, { scriptIds });
-          const existingScriptIds = await cursor.all();
+        if (scriptPaths.length > 0) {
+          const existingPathsQuery = `
+            FOR doc IN ${collection.name}
+              FILTER doc.script_path IN @scriptPaths
+              RETURN doc.script_path
+          `;
+          const existingCursor = await fastify.db.query(existingPathsQuery, { scriptPaths: [...uniquePathsSet] });
+          const existingPaths = await existingCursor.all();
 
-          if (existingScriptIds.length > 0) {
-            return reply.code(409).send({
-              error: 'Conflict',
-              message: `Custom scripts with the following script_ids already exist: ${existingScriptIds.join(', ')}`
+          if (existingPaths.length > 0) {
+            return reply.code(400).send({
+              error: 'Bad Request',
+              message: `Custom scripts with these script_path values already exist: ${[...new Set(existingPaths)].join(', ')}`
             });
           }
         }
 
+        // Step 1: Generate UUID for script_id and spec_hash for each script
+        const scriptsWithIds = newCustomScripts.map(script => {
+          const hash = crypto.createHash('sha256');
+          hash.update(JSON.stringify(script));
+          return {
+            ...script,
+            script_id: crypto.randomUUID(),
+            spec_hash: hash.digest('hex')
+          };
+        });
+
         // Step 2: Bulk insert
-        const result = await collection.saveAll(newCustomScripts, { returnNew: true });
+        const result = await collection.saveAll(scriptsWithIds, { returnNew: true });
 
         const savedScripts = result.map(r => r.new);
         return reply.code(201).send(savedScripts);
@@ -166,9 +185,48 @@ export default async function customScriptRoutes(fastify, options) {
           });
         }
 
-
+        // Merge existing doc with updates and generate new spec_hash
         const updatedCustomScript = request.body;
-        const { new: updatedDoc } = await collection.update(existingDoc._key, updatedCustomScript, { returnNew: true });
+        const { _key, _id, _rev, ...existingFields } = existingDoc;
+        const mergedDoc = { ...existingFields, ...updatedCustomScript };
+        const { script_id: _, spec_hash: __, ...docDataForHash } = mergedDoc;
+        const hash = crypto.createHash('sha256');
+        hash.update(JSON.stringify(docDataForHash));
+        mergedDoc.spec_hash = hash.digest('hex');
+
+        if (Object.prototype.hasOwnProperty.call(updatedCustomScript, 'script_path') &&
+          updatedCustomScript.script_path !== existingDoc.script_path) {
+          const existingPathQuery = `
+            FOR doc IN ${collection.name}
+              FILTER doc.script_path == @script_path && doc.script_id != @script_id
+              RETURN doc.script_id
+          `;
+          const existingPathCursor = await fastify.db.query(existingPathQuery, {
+            script_path: mergedDoc.script_path,
+            script_id
+          });
+          const conflictingScripts = await existingPathCursor.all();
+
+          if (conflictingScripts.length > 0) {
+            return reply.code(400).send({
+              error: 'Bad Request',
+              message: `Custom script with script_path '${mergedDoc.script_path}' already exists.`
+            });
+          }
+        }
+
+        // Update custom_script first
+        const { new: updatedDoc } = await collection.update(existingDoc._key, mergedDoc, { returnNew: true });
+
+        // Then update step_palette
+        const stepPaletteCollection = fastify.db.collection('step_palette');
+        const stepPaletteUpdateQuery = `
+          FOR doc IN ${stepPaletteCollection.name}
+          FILTER doc.step_id == @script_id
+          UPDATE doc WITH { step_hash: @step_hash, step_path: @step_path, spec_hash: @spec_hash } IN ${stepPaletteCollection.name}
+        `;
+        await fastify.db.query(stepPaletteUpdateQuery, { script_id, step_hash: updatedDoc.hash, step_path: updatedDoc.script_path, spec_hash: updatedDoc.spec_hash });
+
         return updatedDoc;
       } catch (error) {
         reply.code(400).send({
@@ -186,7 +244,24 @@ export default async function customScriptRoutes(fastify, options) {
     handler: async (request, reply) => {
       const { script_id } = request.params;
       try {
-        // 1. Find document by vi_id
+        // Check if step_palette entries exist with this script_id
+        const stepPaletteCollection = fastify.db.collection('step_palette');
+        const stepPaletteQuery = `
+          FOR doc IN ${stepPaletteCollection.name}
+          FILTER doc.step_id == @script_id
+          RETURN doc.step_id
+        `;
+        const stepPaletteCursor = await fastify.db.query(stepPaletteQuery, { script_id });
+        const stepPaletteEntries = await stepPaletteCursor.all();
+
+        if (stepPaletteEntries.length > 0) {
+          return reply.code(409).send({
+            error: 'Conflict',
+            message: `Cannot delete custom script: ${stepPaletteEntries.length} step palette entry(s) reference this script_id`
+          });
+        }
+
+        // 1. Find document by script_id
         const cursor = await collection.byExample({ script_id })
         const existingDoc = await cursor.next();
         if (!existingDoc) {

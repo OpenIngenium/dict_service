@@ -1,5 +1,5 @@
 # Use an official lightweight Node.js image
-FROM node:20-alpine
+FROM cae-artifactory.jpl.nasa.gov:17001/node:24-alpine
 
 # Set the working directory inside the container
 WORKDIR /app

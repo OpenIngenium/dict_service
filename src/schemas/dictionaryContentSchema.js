@@ -416,8 +416,8 @@ export const createEvrSchema = {
     items: evrObjectSchema
   }, 
   response: {
-    200: { 
-      description: 'Success. An evr.',
+    201: { 
+      description: 'Success. An evr is created.',
       type: 'array',
       items: evrObjectSchema, 
     },
@@ -723,7 +723,7 @@ export const createChannelSchema = {
     items: channelObjectSchema
   },
   response: {
-    200: { 
+    201: { 
       description: 'Success. An Channel is created.',
       type:'array',
       items:channelObjectSchema, 
@@ -1028,7 +1028,7 @@ export const createMil1553VariableSchema = {
     items:mil1553DetailsObjectSchema
   }, 
   response: {
-    200: { 
+    201: { 
       description: 'Success. An 1553 Variable is created.',
       type:'array', 
       items:mil1553DetailsObjectSchema, 

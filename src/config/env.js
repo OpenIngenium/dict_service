@@ -15,4 +15,4 @@ export const ARANGO_PASSWORD = process.env.ARANGO_PASSWORD || '';
 
 export const PUBLIC_PEM = process.env.PUBLIC_PEM
 
-export const COLLECTION_NAMES = ['dictionary', 'command', 'channel', 'evr', 'mil1553', 'vnv', 'custom_script'];
+export const COLLECTION_NAMES = ['dictionary', 'command', 'channel', 'evr', 'mil1553', 'vnv', 'custom_script', 'step_palette'];

@@ -1,222 +1,272 @@
-# Dictionary Service
+# Project Config Service (Dictionary Service)
 
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Node.js Version](https://img.shields.io/badge/node.js-20+-brightgreen.svg)](https://nodejs.org/)
-[![Fastify](https://img.shields.io/badge/fastify-5.4+-blue.svg)](https://www.fastify.io/)
-[![ArangoDB](https://img.shields.io/badge/arangodb-3.8+-orange.svg)](https://www.arangodb.com/)
-[![Docker](https://img.shields.io/badge/docker-ready-blue.svg)](https://www.docker.com/)
-
-
-
-
-A REST API service for managing aerospace project dictionaries, telemetry channels, commands, EVRs (Event Records), and verification scripts. Built with Fastify and ArangoDB.
-
-## Features
-
-- **Dictionary Management**: Create, read, update, and delete dictionary versions for flight and ground support equipment (SSE)
-- **Command Definitions**: Manage spacecraft commands with arguments, validation rules, and metadata
-- **Telemetry Channels**: Handle telemetry channel definitions with data types and engineering units
-- **Event Records (EVRs)**: Manage event record definitions with severity levels and messages
-- **MIL-1553 Variables**: Support for MIL-STD-1553 bus communication variables
-- **Verification & Validation**: Track verification items and their associated activities
-- **Custom Scripts**: Define and manage custom verification scripts with inputs, outputs, and layouts
-- **Bulk Operations**: Efficient bulk create, query, and delete operations
-- **Advanced Search**: Wildcard search, pagination, and filtering capabilities
-- **JWT Authentication**: Secure API endpoints with JSON Web Token authentication
-- **API Documentation**: Auto-generated Swagger/OpenAPI documentation
-
-## Technology Stack
-
-- **Backend**: Node.js with Fastify framework
-- **Database**: ArangoDB (NoSQL document database)
-- **Authentication**: JWT (JSON Web Tokens)
-- **Documentation**: Swagger UI
-- **Container**: Docker
-- **Testing**: Python-based integration tests
+A Fastify-based REST API service for managing Ingenium project configurations, including dictionaries, custom scripts, and verification & validation data.
 
 ## Prerequisites
+* Node.js 24+ (LTS)
+* npm
+* ArangoDB (local or remote)
 
-- **Node.js** 20 or higher
-- **npm** or **yarn**
-- **ArangoDB** 3.8 or higher
-- **Docker** (optional, for containerized deployment)
+## Local Setup
 
-## Quick Start
+1. **Clone the repository:**
+   ```bash
+   git clone git@github.jpl.nasa.gov:Ingenium/dict_service.git
+   cd dict_service
+   ```
 
-### 1. Clone the Repository
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-```bash
-git clone https://github.com/OpenIngenium/dict_service.git 
-cd dict-service
-```
+3. **Configure environment variables:**
+   
+   Create a `.env` file in the root directory with the following variables:
+   ```env
+   # Server Configuration
+   APP_PORT=5000
+   APP_HOST=0.0.0.0
+   NODE_ENV=development
+   LOG_LEVEL=info
 
-### 2. Install Dependencies
+   # ArangoDB Configuration
+   ARANGO_URL=http://localhost:8529
+   ARANGO_DB_NAME=project_config
+   ARANGO_USERNAME=root
+   ARANGO_PASSWORD=your_password
 
-```bash
-npm install
-```
+   # JWT Authentication
+   PUBLIC_PEM=your_public_pem_key
+   ```
 
-### 3. Environment Configuration
+4. **Start ArangoDB:**
+   
+   If using Docker:
+   ```bash
+   docker run -p 8529:8529 -e ARANGO_ROOT_PASSWORD=your_password arangodb/arangodb:latest
+   ```
 
-Create a `.env` file in the root directory:
+5. **Run the service:**
+   
+   Development mode (with auto-reload):
+   ```bash
+   npm run dev
+   ```
+   
+   Production mode:
+   ```bash
+   npm start
+   ```
 
-```bash
-# Application Configuration
-APP_PORT=5000
-APP_HOST=0.0.0.0
-NODE_ENV=development
-LOG_LEVEL=info
+6. **Access the API:**
+   - API base URL: `http://localhost:5000/api/v4`
+   - Swagger documentation: `http://localhost:5000/api-docs`
 
-# ArangoDB Configuration
-ARANGO_URL=http://localhost:8529
-ARANGO_DB_NAME=project_config
-ARANGO_USERNAME=root
-ARANGO_PASSWORD=your_password # TODO: Replace with your actual ArangoDB password
+## Overview
 
-# JWT Configuration
-PUBLIC_PEM=your_jwt_public_key # TODO: Replace with your actual JWT public key
-```
+The Project Config Service manages spacecraft project configurations stored in ArangoDB. It provides REST APIs for:
 
-### 4. Start ArangoDB
+- **Dictionaries**: Flight and SSE dictionary version management
+- **Dictionary Content**: Commands, EVRs, Telemetry Channels, MIL-1553 variables
+- **Verification & Validation**: Verification items (VIs) with associated activities
+- **Custom Scripts**: Script definitions with input/output schemas and UI layouts
+- **Step Palette**: Built-in and custom step definitions for workflow automation
 
-**Option A: Using Docker**
-```bash
-docker run -p 8529:8529 -e ARANGO_ROOT_PASSWORD=test123 arangodb/arangodb:latest
-```
+### Database Architecture
 
-**Option B: Local Installation**
-Follow the [ArangoDB installation guide](https://www.arangodb.com/docs/stable/installation.html)
+The service uses ArangoDB with the following collections:
 
-### 5. Run the Application
+| Collection | Description | Auto-Seeded |
+|------------|-------------|-------------|
+| `dictionary` | Dictionary metadata (type, version, state) | No |
+| `command` | Flight/SSE commands with arguments | No |
+| `evr` | Event records | No |
+| `channel` | Telemetry channels | No |
+| `mil1553` | MIL-1553 bus variables | No |
+| `vnv` | Verification & validation items | No |
+| `custom_script` | Custom script definitions | No |
+| `step_palette` | Built-in and custom step definitions | Yes (20 built-in steps) |
 
-**Development Mode:**
-```bash
-npm run dev
-```
+**Unique Indexes** are automatically created on key fields to ensure data integrity and optimize queries.
 
-**Production Mode:**
-```bash
-npm start
-```
+#### Auto-Seeding
 
-The API will be available at `http://localhost:5000` with Swagger documentation at `http://localhost:5000/api-docs`.
+The service automatically seeds **20 built-in steps** into the `step_palette` collection on startup if they don't already exist. This includes steps for:
+- Manual operations (Manual Input, Manual EIP, Manual Verification)
+- Commands (CMD, CMD_FILE, CMD_SCMF, CMD_SSE)
+- Telemetry (VERIFY_EHA, WAIT_EHA, QUERY_EVR, WAIT_EVR)
+- Data Products (LIST_DATA_PRODUCTS, WAIT_DATA_PRODUCTS)
+- Configuration (VENUE_CONFIG_MANUAL, ENVIRONMENT_MANUAL)
+- Hardware (BUS_1553)
+- Scripting (CUSTOM_SCRIPT)
+- Timing (WAIT, TIME_REFERENCE)
 
-## Docker Deployment
-
-```bash
-# Build the image
-docker build -t dict-service .
-
-# Run the container
-docker run -p 5000:5000 \
-  -e ARANGO_URL=http://your-arangodb:8529 \ # TODO: Replace with your ArangoDB URL
-  -e ARANGO_USERNAME=root \
-  -e ARANGO_PASSWORD=your_password \ # TODO: Replace with your ArangoDB password
-  -e PUBLIC_PEM=your_jwt_public_key \ # TODO: Replace with your JWT public key
-  dict-service
-```
-
-## API Overview
-
-The service provides RESTful endpoints organized by resource type:
-
-### Base URL: `/api/v4`
-
-- **Health Check**: `GET /health` (no authentication required)
-- **Dictionaries**: `/dictionaries/{type}/versions/`
-  - Commands: `/dictionaries/{type}/versions/{version}/cmds`
-  - EVRs: `/dictionaries/{type}/versions/{version}/evrs`
-  - Channels: `/dictionaries/{type}/versions/{version}/channels`
-  - MIL-1553: `/dictionaries/{type}/versions/{version}/mil1553`
-- **Verification & Validation**: `/vnv/vis/`
-- **Custom Scripts**: `/custom_scripts/`
-
-### Dictionary Types
-- `flight`: Flight software dictionaries
-- `sse`: Ground support equipment dictionaries
+Built-in steps are defined in `src/config/seed_builtin_steps.js`.
 
 ### Authentication
 
-Most endpoints require JWT authentication. Include the token in the Authorization header:
+All endpoints (except `/health`) require JWT bearer token authentication. Include the token in the `Authorization` header:
 
+```
+Authorization: Bearer <your_jwt_token>
+```
+
+### API Features
+
+- **Pagination**: Use `limit` and `offset` query parameters
+- **Sorting**: Use `sort=ASC` or `sort=DESC`
+- **Filtering**: Field-specific filters available on list endpoints
+- **Wildcard Search**: Set `wild=true` for partial/fuzzy matching
+- **Bulk Queries**: POST endpoints for querying multiple items by ID
+- **Total Count**: Check the `x-total-count` response header for pagination
+
+## Docker Deployment
+
+Build the Docker image:
 ```bash
-Authorization: Bearer <your-jwt-token>
-``` 
+docker build -t dict_service:latest .
+```
 
-## Testing
+Run the container:
+```bash
+docker run -p 5000:5000 \
+  -e ARANGO_URL=http://arangodb:8529 \
+  -e ARANGO_DB_NAME=project_config \
+  -e ARANGO_USERNAME=root \
+  -e ARANGO_PASSWORD=password \
+  -e PUBLIC_PEM="your_pem_key" \
+  dict_service:latest
+```
 
-The project includes comprehensive Python-based integration tests that verify API functionality.
+## API Endpoints
 
-### Test Setup
+### Health Check
+- `GET /api/v4/health` - Service health status (no auth required)
 
-1. **Create a Python virtual environment:**
-   ```bash
-   python3 -m venv test-env
-   source test-env/bin/activate  # On Windows: test-env\Scripts\activate
-   ```
+### Dictionary Management
+- `GET /api/v4/dictionaries/{dictionary_type}/versions` - List dictionary versions
+- `POST /api/v4/dictionaries/{dictionary_type}/versions` - Create dictionary version
+- `GET /api/v4/dictionaries/{dictionary_type}/versions/{version}` - Get version details
+- `PATCH /api/v4/dictionaries/{dictionary_type}/versions/{version}` - Update version
+- `DELETE /api/v4/dictionaries/{dictionary_type}/versions/{version}` - Delete version
 
-2. **Install test dependencies:**
-   ```bash
-   cd tests/
-   pip install -r requirements.txt
-   ```
+### Dictionary Content (Commands, EVRs, Channels, MIL-1553)
+Each content type follows similar patterns:
+- `GET /api/v4/dictionaries/{type}/versions/{version}/{content_type}` - List items
+- `POST /api/v4/dictionaries/{type}/versions/{version}/{content_type}` - Create items (bulk)
+- `GET /api/v4/dictionaries/{type}/versions/{version}/{content_type}/{id}` - Get item
+- `PATCH /api/v4/dictionaries/{type}/versions/{version}/{content_type}/{id}` - Update item
+- `DELETE /api/v4/dictionaries/{type}/versions/{version}/{content_type}/{id}` - Delete item
+- `POST /api/v4/dictionaries/{type}/versions/{version}/{content_type}/bulk_query` - Bulk query
 
-3. **Configure test environment:**
-   ```bash
-   # Set the service URL (default: http://localhost:5000)
-   export DICT_SERVICE_URL=http://localhost:5000
+Where `{content_type}` is one of: `cmds`, `evrs`, `channels`, `mil1553`
 
-   # Set JWT private key for test token generation
-   export PRIVATE_PEM="your_jwt_private_key" # TODO: Replace with your JWT private key
-   ```
+### V&V
+- `GET /api/v4/vnv/vis` - List verification items
+- `POST /api/v4/vnv/vis` - Create verification items (bulk)
+- `GET /api/v4/vnv/vis/{vi_id}` - Get verification item
+- `PATCH /api/v4/vnv/vis/{vi_id}` - Update verification item
+- `DELETE /api/v4/vnv/vis/{vi_id}` - Delete verification item
+- `POST /api/v4/vnv/vis/bulk` - Bulk query verification items
+
+### Custom Scripts
+- `GET /api/v4/custom_scripts` - List scripts
+- `POST /api/v4/custom_scripts` - Create scripts (bulk)
+- `GET /api/v4/custom_scripts/{script_id}` - Get script
+- `PATCH /api/v4/custom_scripts/{script_id}` - Update script
+- `DELETE /api/v4/custom_scripts/{script_id}` - Delete script
+- `POST /api/v4/custom_scripts/bulk_query` - Bulk query scripts
+
+### Step Palette
+**Built-in Steps:**
+- `GET /api/v4/step_palette/built_in` - List all built-in steps (20 auto-seeded)
+- `PATCH /api/v4/step_palette/built_in/{step_type}` - Update built-in step (enable/disable, display name)
+
+**Custom Steps:**
+- `GET /api/v4/step_palette/custom` - List all custom steps
+- `POST /api/v4/step_palette/custom` - Create custom steps (bulk)
+- `GET /api/v4/step_palette/custom/{step_id}` - Get custom step details
+- `PATCH /api/v4/step_palette/custom/{step_id}` - Update custom step
+- `DELETE /api/v4/step_palette/custom/{step_id}` - Delete custom step
+
+## Development
+
+### Project Structure
+```
+dict_service/
+├── src/
+│   ├── app.js                      # Application entry point
+│   ├── server.js                   # Fastify server configuration
+│   ├── config/
+│   │   ├── env.js                  # Environment variables
+│   │   └── seed_builtin_steps.js  # Built-in steps seed data
+│   ├── plugins/
+│   │   ├── arangodb.js             # ArangoDB plugin (auto-seeds built-in steps)
+│   │   └── auth.js                 # JWT authentication plugin
+│   ├── routes/
+│   │   ├── dictionary.js           # Dictionary routes
+│   │   ├── dictionaryContent.js    # Content routes (cmds, evrs, etc.)
+│   │   ├── vnv.js                  # V&V routes
+│   │   ├── customScript.js         # Custom script routes
+│   │   ├── stepPalette.js          # Step palette routes
+│   │   └── health.js               # Health check
+│   └── schemas/
+│       ├── dictionarySchema.js
+│       ├── dictionaryContentSchema.js
+│       ├── vnvSchema.js
+│       ├── customScriptSchema.js
+│       ├── stepPaletteSchema.js
+│       └── shared_schemas/
+│           └── sharedSchemas.js
+├── tests/
+│   ├── test_ci_dictionary.py       # Dictionary API tests
+│   ├── test_ci_steppalette.py      # Step Palette API tests
+│   ├── test_ci_customscript.py     # Custom Script API tests
+│   ├── utils.py                     # Test utilities (JWT generation)
+│   ├── config.py                    # Test configuration
+│   └── requirements.txt             # Python test dependencies
+├── package.json
+├── Dockerfile
+├── Jenkinsfile
+└── README.md
+```
 
 ### Running Tests
 
-All integration tests start with `test_ci_` and can be run directly:
+The service includes Python-based API tests that validate all endpoints.
 
+**Prerequisites:**
+- Python 3.x
+- Valid `PRIVATE_PEM` environment variable for JWT generation
+
+**Setup:**
 ```bash
-# Run individual test files
-python test_ci_health.py
-python test_ci_dictionary.py
-python test_ci_dictionarycontent.py
-python test_ci_vnv.py
-python test_ci_customscript.py
-
-# Or run all tests
-python -m unittest discover -s . -p "test_ci_*.py"
+cd tests
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-### Test Coverage
+**Run Tests:**
+```bash
+# Source environment variables
+source .env  # or export PRIVATE_PEM="..."
 
-The test suite covers:
-- **Health endpoint**: Basic connectivity and response validation
-- **Dictionary management**: CRUD operations for dictionary versions
-- **Dictionary content**: Commands, EVRs, channels, and MIL-1553 variables
-- **Verification & Validation**: V&V item management
-- **Custom scripts**: Script definition and management
-- **Authentication**: JWT token validation
-- **Error handling**: Invalid requests and edge cases
+# Set service URL (default: http://localhost:5000)
+export DICT_SERVICE_URL="http://localhost:3080"
 
-Test reports are generated in XML format in the `test-reports/` directory.
+# Run all step palette tests
+python test_ci_steppalette.py
 
-## Contributing
+# Run all dictionary tests
+python test_ci_dictionary.py
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Make your changes
-4. Add tests for new functionality
-5. Ensure all tests pass
-6. Commit your changes (`git commit -m 'Add amazing feature'`)
-7. Push to the branch (`git push origin feature/amazing-feature`)
-8. Open a Pull Request
+# Run all custom script tests
+python test_ci_customscript.py
+```
 
-## License
-
-This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-- **Documentation**: Available at `/api-docs` when running the service
-- **Issues**: Report bugs and request features via GitHub Issues
-- **API Reference**: Complete OpenAPI/Swagger documentation included
+**CI/CD:**
+Tests are automatically run via Jenkins CI/CD pipeline. 
+See `Jenkinsfile` for details.
 
