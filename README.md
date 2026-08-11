@@ -220,12 +220,15 @@ dict_service/
 │       └── shared_schemas/
 │           └── sharedSchemas.js
 ├── tests/
-│   ├── test_ci_dictionary.py       # Dictionary API tests
-│   ├── test_ci_steppalette.py      # Step Palette API tests
-│   ├── test_ci_customscript.py     # Custom Script API tests
-│   ├── utils.py                     # Test utilities (JWT generation)
-│   ├── config.py                    # Test configuration
-│   └── requirements.txt             # Python test dependencies
+│   └── unit/                        # Jest unit tests (fast, fully mocked)
+│       ├── mocks/                   # Reusable DB/cursor/app test helpers
+│       ├── routes/                  # Route handler tests
+│       ├── plugins/                 # auth & arangodb plugin tests
+│       ├── config.test.js           # env/seed/schema tests
+│       ├── app.test.js              # entrypoint tests
+│       └── server.test.js           # server wiring & error handler tests
+├── jest.config.cjs
+├── .nvmrc                           # Pins Node runtime to match the Dockerfile
 ├── package.json
 ├── Dockerfile
 ├── Jenkinsfile
@@ -234,39 +237,29 @@ dict_service/
 
 ### Running Tests
 
-The service includes Python-based API tests that validate all endpoints.
+The service uses **Jest** for fast, isolated unit tests. All external
+dependencies (ArangoDB, JWT verification collaborators, timers) are mocked, so
+the suite performs **no real I/O** and is fully deterministic.
 
 **Prerequisites:**
-- Python 3.x
-- Valid `PRIVATE_PEM` environment variable for JWT generation
+- Node.js 24 (matches the Dockerfile; run `nvm use` to select the pinned version)
 
-**Setup:**
+**Run the tests:**
 ```bash
-cd tests
-python3 -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
+nvm use            # selects Node 24 from .nvmrc
+npm install
+
+npm test           # run all unit tests
+npm run test:watch # watch mode
+npm run test:coverage  # run with a coverage report
 ```
 
-**Run Tests:**
-```bash
-# Source environment variables
-source .env  # or export PRIVATE_PEM="..."
+Coverage thresholds are enforced in `jest.config.cjs`. First-party business
+logic (routes, plugins, config, schemas) is covered at ~100%; the only
+uncovered branches are unreachable by design (JSON-schema-supplied query
+defaults, truthiness checks on required route params, and Swagger's disabled
+`transformStaticCSP`).
 
-# Set service URL (default: http://localhost:5000)
-export DICT_SERVICE_URL="http://localhost:3080"
-
-# Run all step palette tests
-python test_ci_steppalette.py
-
-# Run all dictionary tests
-python test_ci_dictionary.py
-
-# Run all custom script tests
-python test_ci_customscript.py
-```
-
-**CI/CD:**
-Tests are automatically run via Jenkins CI/CD pipeline. 
-See `Jenkinsfile` for details.
+Legacy Python integration tests have been retired in favor of these unit tests,
+per the Ingenium testing strategy shift toward fast in-service unit testing.
 

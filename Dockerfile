@@ -1,14 +1,16 @@
-# Use an official lightweight Node.js image
-FROM cae-artifactory.jpl.nasa.gov:17001/node:24-alpine
+# Lightweight Node.js runtime matching the pinned LTS (see .nvmrc)
+FROM cae-artifactory.jpl.nasa.gov:17001/node:24.19.0-alpine
 
 # Set the working directory inside the container
 WORKDIR /app
 
-# Copy the application files
-COPY . .
+# Install production dependencies first so this layer is cached and only
+# rebuilt when the dependency manifests change.
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
-# Install production dependencies
-RUN npm ci --production
+# Copy the application source
+COPY src ./src
 
 # Expose the port Fastify will listen on
 EXPOSE 5000

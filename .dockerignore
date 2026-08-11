@@ -1,1 +1,26 @@
+# Secrets
 secret.txt
+.env
+.env.*
+
+# Installed/generated at build time or by tooling (not needed in the image)
+node_modules
+coverage
+test-reports
+tests/test-reports
+
+# Tests & test tooling (not run inside the runtime image)
+tests
+jest.config.cjs
+
+# Version control & local/editor metadata
+.git
+.gitignore
+.nvmrc
+.idea
+.DS_Store
+**/.DS_Store
+
+# Docs & CI
+*.md
+Jenkinsfile

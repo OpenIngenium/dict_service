@@ -1,6 +1,8 @@
 import dotenv from 'dotenv';
 
-dotenv.config();
+// `quiet: true` preserves the pre-v17 behavior of loading .env without emitting
+// dotenv's promotional startup logs.
+dotenv.config({ quiet: true });
 
 export const APP_PORT = process.env.APP_PORT || 5000;
 export const APP_HOST = process.env.APP_HOST || '0.0.0.0';

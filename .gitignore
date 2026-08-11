@@ -6,6 +6,7 @@ test_data
 __pycache__
 secret.txt
 docker-compose.yml
+coverage
 tests/test-reports/
 .env
 .idea
