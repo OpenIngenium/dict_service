@@ -127,6 +127,22 @@ describe('arangodb plugin', () => {
     expect(savedTypes.length).toBe(BUILTIN_STEPS.length - 1);
   });
 
+  it('preserves existing built-in enable_disable status during startup sync', async () => {
+    const ctx = buildConn({
+      dbExists: true,
+      existingSteps: [{ step_type: 'CMD', enable_disable: 'DISABLE' }]
+    });
+    state.conn = ctx.conn;
+
+    app = Fastify({ logger: false });
+    await app.register(arangoPlugin);
+    await app.ready();
+
+    const updateCall = ctx.mainDb.query.mock.calls.find(([aql]) => aql.includes('UPDATE doc WITH @updates'));
+    expect(updateCall).toBeDefined();
+    expect(updateCall[1].updates).not.toHaveProperty('enable_disable');
+  });
+
   it('does not create the database when it already exists and closes without close()', async () => {
     const ctx = buildConn({ dbExists: true, withClose: false });
     state.conn = ctx.conn;

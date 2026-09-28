@@ -159,7 +159,6 @@ async function arangoPlugin(fastify, options) {
             updates: {
               step_display_name: step.step_display_name,
               palette_category: step.palette_category,
-              enable_disable: step.enable_disable,
               comp: step.comp,
               category: step.category,
               path: step.path,
