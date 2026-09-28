@@ -1044,6 +1044,9 @@ paths:
                         argument_name:
                           description: Name of the argument (optional)
                           type: string
+                        default_value:
+                          description: Default value of the argument (optional)
+                          type: string
                         argument_type:
                           description: Type of the argument
                           type: string
@@ -1161,6 +1164,9 @@ paths:
                           argument_name:
                             description: Name of the argument (optional)
                             type: string
+                          default_value:
+                            description: Default value of the argument (optional)
+                            type: string                            
                           argument_type:
                             description: Type of the argument
                             type: string
@@ -1440,6 +1446,9 @@ paths:
                           argument_name:
                             description: Name of the argument (optional)
                             type: string
+                          default_value:
+                            description: Default value of the argument (optional)
+                            type: string                            
                           argument_type:
                             description: Type of the argument
                             type: string
@@ -1677,6 +1686,9 @@ paths:
                           argument_name:
                             description: Name of the argument (optional)
                             type: string
+                          default_value:
+                            description: Default value of the argument (optional)
+                            type: string                            
                           argument_type:
                             description: Type of the argument
                             type: string
@@ -1907,6 +1919,9 @@ paths:
                         argument_name:
                           description: Name of the argument (optional)
                           type: string
+                        default_value:
+                          description: Default value of the argument (optional)
+                          type: string                          
                         argument_type:
                           description: Type of the argument
                           type: string
@@ -2110,6 +2125,9 @@ paths:
                       argument_name:
                         description: Name of the argument (optional)
                         type: string
+                      default_value:
+                        description: Default value of the argument (optional)
+                        type: string                        
                       argument_type:
                         description: Type of the argument
                         type: string
@@ -2231,6 +2249,9 @@ paths:
                         argument_name:
                           description: Name of the argument (optional)
                           type: string
+                        default_value:
+                          description: Default value of the argument (optional)
+                          type: string                          
                         argument_type:
                           description: Type of the argument
                           type: string
