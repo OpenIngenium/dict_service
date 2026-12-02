@@ -12,27 +12,30 @@ Every authenticated request follows the same path through Fastify's lifecycle ho
 sequenceDiagram
     participant C as Client
     participant F as Fastify router
+    participant A as onRequest: authenticate + requireScope
     participant V as ajv (schema validation)
-    participant A as fastify.authenticate (preHandler)
     participant H as Route handler (src/routes/*.js)
     participant DB as ArangoDB (fastify.db)
     participant EH as Global error handler (src/server.js)
 
     C->>F: HTTP request + Authorization Bearer token
-    F->>V: validate params / querystring / body against route schema
-    alt validation fails
-        V->>EH: throws with error.validation set
-        EH-->>C: 400 { error: 'Validation Error', message, details }
-    else validation passes
-        F->>A: run preHandler (skipped only for GET /api/v4/health)
-        A->>A: jwt.verify(token, PUBLIC_PEM)
-        alt token missing/invalid/expired
-            A-->>C: 401 { message }
-        else token valid
-            A->>H: request.user = decoded payload; continue
+    F->>A: run onRequest hooks (skipped only for GET /api/v4/health)
+    A->>A: jwt.verify(token, PUBLIC_PEM, RS256 only)
+    alt token missing/invalid/expired/not RS256
+        A-->>C: 401 { message }
+    else scope missing (basic for reads, config_mgmt for writes)
+        A-->>C: 403 { message: 'user does not have the permission' }
+    else token valid and scope present
+        A->>V: request.user = decoded payload; continue
+        V->>V: validate params / querystring / body against route schema
+        alt validation fails
+            V->>EH: throws with error.validation set
+            EH-->>C: 400 { error: 'Validation Error', message, details }
+        else validation passes
+            V->>H: continue
             H->>DB: AQL query() or collection.byExample/save/update/remove
             alt handler catches an error itself
-                H-->>C: handler-specific status (400/404/409) + { error, message }
+                H-->>C: 404/409 with a specific message, or a generic 400/500 with a reference (sendError; real error logged)
             else handler throws / lets it propagate
                 H->>EH: uncaught error
                 EH-->>C: statusCode from error.statusCode (default 500) + formatted body
@@ -43,7 +46,9 @@ sequenceDiagram
     end
 ```
 
-Key point: **most route handlers wrap their logic in `try/catch` and format their own error responses** (typically `reply.code(400).send({ error: 'Bad Request', message: error.message })`), so the *global* error handler in `src/server.js` is reached only for errors the handler doesn't catch itself — e.g. schema validation failures (which occur before the handler runs) or truly unexpected exceptions. See [Error Handling](./error-handling.md) for the full breakdown of which routes use which pattern.
+Authentication and the scope check run in `onRequest`, **before** the body is parsed or validated, so a caller without the scope never reaches validation or the handler.
+
+Key point: **most route handlers wrap their logic in `try/catch` and format their own error responses** (unexpected errors go through `sendError`, which logs the real error and sends a generic message with a reference), so the *global* error handler in `src/server.js` is reached only for errors the handler doesn't catch itself — e.g. schema validation failures (which occur before the handler runs) or truly unexpected exceptions. See [Error Handling](./error-handling.md) for the full breakdown of which routes use which pattern.
 
 ## 2. Building a dictionary and its content
 
