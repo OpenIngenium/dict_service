@@ -16,7 +16,7 @@ This page explains what each top-level directory is responsible for and how they
 │   │   └── seed_builtin_steps.js  # Source-of-truth list of built-in step_palette entries
 │   ├── plugins/
 │   │   ├── arangodb.js            # ArangoDB connection, bootstrap, decorates fastify.db
-│   │   └── auth.js                # JWT verification, decorates fastify.authenticate
+│   │   └── auth.js                # JWT (RS256) verification, decorates fastify.authenticate + requireScope
 │   ├── routes/                    # One Fastify plugin per resource family
 │   │   ├── health.js
 │   │   ├── dictionary.js
@@ -24,20 +24,24 @@ This page explains what each top-level directory is responsible for and how they
 │   │   ├── vnv.js
 │   │   ├── customScript.js
 │   │   └── stepPalette.js
-│   └── schemas/                   # JSON Schema definitions consumed by routes + Swagger
-│       ├── healthSchema.js
-│       ├── dictionarySchema.js
-│       ├── dictionaryContentSchema.js
-│       ├── vnvSchema.js
-│       ├── customScriptSchema.js
-│       ├── stepPaletteSchema.js
-│       └── shared_schemas/sharedSchemas.js
+│   ├── schemas/                   # JSON Schema definitions consumed by routes + Swagger
+│   │   ├── healthSchema.js
+│   │   ├── dictionarySchema.js
+│   │   ├── dictionaryContentSchema.js
+│   │   ├── vnvSchema.js
+│   │   ├── customScriptSchema.js
+│   │   ├── stepPaletteSchema.js
+│   │   └── shared_schemas/sharedSchemas.js
+│   └── utils/
+│       └── errorReply.js          # sendError: generic error replies, real error logged
 ├── tests/unit/
 │   ├── app.test.js                # Entry-point behavior (listen success/failure)
 │   ├── server.test.js             # Fastify wiring, error handler, swagger, logger fallback
+│   ├── security.test.js           # Real server: scopes, RS256 and error replies on all 50 routes
 │   ├── config.test.js             # env.js defaults/overrides, seed data shape, schema exports
 │   ├── mocks/testHelpers.js       # Shared ArangoDB/Fastify test doubles
 │   ├── plugins/                   # arangodb.js & auth.js plugin tests
+│   ├── utils/                     # errorReply.js tests
 │   └── routes/                    # One test file per route plugin
 ├── openapi.yaml                   # Standalone OpenAPI 3.0.3 document (see note below)
 ├── jest.config.cjs                # Jest ESM config + coverage thresholds
@@ -66,7 +70,7 @@ flowchart TD
 ```
 
 - **`src/config`** is a pure dependency provider: `env.js` centralizes all environment variable reads (nothing else in `src/` reads `process.env` directly for these settings), and `seed_builtin_steps.js` is imported only by `src/plugins/arangodb.js`.
-- **`src/plugins`** provides cross-cutting decorators consumed by every route plugin: `fastify.db` (from `arangodb.js`) and `fastify.authenticate` (from `auth.js`). Both are registered with [`fastify-plugin`](https://github.com/fastify/fastify-plugin) (`fp(...)`) so their decorators are visible outside their own encapsulation context — this is why route plugins registered later in `server.js` can call `fastify.db.collection(...)` and use `fastify.authenticate` as a `preHandler`.
+- **`src/plugins`** provides cross-cutting decorators consumed by every route plugin: `fastify.db` (from `arangodb.js`), and `fastify.authenticate` and `fastify.requireScope` (from `auth.js`). Both are registered with [`fastify-plugin`](https://github.com/fastify/fastify-plugin) (`fp(...)`) so their decorators are visible outside their own encapsulation context — this is why route plugins registered later in `server.js` can call `fastify.db.collection(...)` and use `fastify.authenticate` and `fastify.requireScope(...)` as `onRequest` hooks.
 - **`src/routes`** contains the actual business logic (AQL queries, validation branching, HTTP status codes). Each file imports its schema definitions from the matching file in `src/schemas` and is registered in `src/server.js` with the prefix `api/v4` (health uses `/api/v4`; see [Architecture](./architecture.md) for the significance of this).
 - **`src/schemas`** contains only data — JSON Schema objects — with no business logic. `shared_schemas/sharedSchemas.js` centralizes the standard error response shapes (`400/401/403/404/500`) reused across every route schema via `commonErrorResponses`.
 - **`tests/unit`** mirrors `src/` (routes, plugins, config) plus top-level `app.test.js`/`server.test.js`. `tests/unit/mocks/testHelpers.js` is the shared fixture layer — see [Testing](./testing.md).
