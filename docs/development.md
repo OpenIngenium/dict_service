@@ -64,7 +64,7 @@ Interactive API docs: `http://localhost:5000/api-docs`.
 
 - In `development` mode, logs are pretty-printed and colorized via `pino-pretty` (single-line, with timestamps, `pid`/`hostname` stripped) — see `src/server.js`'s `envToLogger` map.
 - In `test` mode, logging is disabled entirely (`logger: false`), so `console`/debugger statements are your primary tool when iterating on a failing test.
-- Because ArangoDB access and JWT verification are both injected as decorators (`fastify.db`, `fastify.authenticate`), you can exercise route handlers in isolation using `tests/unit/mocks/testHelpers.js#buildTestApp` without any real database or valid token — see [Testing](./testing.md) for the pattern, which is also useful for interactive debugging via a scratch test file.
+- Because ArangoDB access and JWT verification are both injected as decorators (`fastify.db`, `fastify.authenticate`, `fastify.requireScope`), you can exercise route handlers in isolation using `tests/unit/mocks/testHelpers.js#buildTestApp` without any real database or valid token — see [Testing](./testing.md) for the pattern, which is also useful for interactive debugging via a scratch test file.
 - Startup failures are logged via `fastify.log.error` (or `console`/process-level, before the logger exists) and result in `process.exit(1)` — check the log line rather than assuming a silent hang; see [Troubleshooting](./troubleshooting.md).
 
 ## Related pages
