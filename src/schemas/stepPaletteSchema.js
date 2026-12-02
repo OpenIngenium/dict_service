@@ -213,7 +213,7 @@ export const getBuiltInStepsSchema = {
   summary: 'Get a list of all built in steps contained in the step palette',
   description: 'Get a list of all built in steps contained in the step palette',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   querystring: {
     type: 'object',
     properties: {
@@ -247,7 +247,7 @@ export const updateBuiltInStepSchema = {
   summary: 'Update a built in step in the step palette',
   description: 'Update a built in step in the step palette',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: StepType,
   body: PaletteBuiltInStepPatch,
   response: {
@@ -264,7 +264,7 @@ export const getCustomStepsSchema = {
   summary: 'Get a list of all custom steps contained in the step palette',
   description: 'Get a list of all steps contained in the step palette',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   querystring: {
     type: 'object',
     properties: {
@@ -314,7 +314,7 @@ export const createCustomStepsSchema = {
   summary: 'Add custom step(s) to the palette',
   description: 'Add custom step(s) to the palette',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   body: {
     type: 'array',
     items: PaletteCustomStep,
@@ -334,7 +334,7 @@ export const getCustomStepByIdSchema = {
   summary: 'Get a specific custom step in the step palette',
   description: 'Get a specific custom step in the step palette',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['step_id'],
@@ -359,7 +359,7 @@ export const updateCustomStepSchema = {
   summary: 'Update a custom step in the palette',
   description: 'Update a custom step in the palette',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['step_id'],
@@ -385,7 +385,7 @@ export const bulkQueryCustomStepsSchema = {
   summary: 'Queries custom steps based on step ids',
   description: 'Queries custom steps based on step ids. Using POST instead of GET since many ids may need to be sent.',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   body: {
     description: 'A list of step IDs to query.',
     type: 'array',
@@ -406,7 +406,7 @@ export const deleteCustomStepSchema = {
   summary: 'Delete a custom step in the palette',
   description: 'Delete a custom step in the palette',
   tags: ['Palette'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['step_id'],
