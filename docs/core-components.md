@@ -32,7 +32,7 @@ start();
 Responsibilities:
 
 1. **Logger selection** based on `NODE_ENV` (see [Architecture § Logging](./architecture.md#logging)).
-2. **Fastify instantiation** with `bodyLimit: 100 * 1024 * 1024` (100 MB) and `maxParamLength: 200` (raised above Fastify's default of 100 to accommodate longer path parameters such as dictionary versions or script IDs).
+2. **Fastify instantiation** with `bodyLimit: 100 * 1024 * 1024` (100 MB), `maxParamLength: 200` (raised above Fastify's default of 100 to accommodate longer path parameters such as dictionary versions or script IDs) and `genReqId: () => randomUUID()` (request ids are UUIDs, unique across restarts; error replies quote them as a reference).
 3. **Plugin registration** — `authPlugin` (with `{ secret: PUBLIC_PEM }`), then `arangoPlugin`, then Swagger/Swagger UI, then the global error handler, then all six route plugins under the `api/v4` prefix.
 4. **Swagger configuration** — `openapi.info.title = 'Project Config Service API'`, `bearerAuth` security scheme (`type: http`, `scheme: bearer`, `bearerFormat: JWT`), server URL built from `APP_HOST`/`APP_PORT`. Swagger UI is mounted at `/api-docs` with `docExpansion: 'list'`, `deepLinking: true`, and `staticCSP: false` (no Content-Security-Policy header is set for the docs UI — see [Security](./security.md)).
 5. **Global error handler** (see [Error Handling](./error-handling.md)).
@@ -112,19 +112,34 @@ async function authPlugin(fastify, options) {
     }
     const token = authHeader.slice(7);
     try {
-      request.user = jwt.verify(token, secret);
+      request.user = jwt.verify(token, secret, { algorithms: ['RS256'] });
     } catch (err) {
       return reply.code(401).send({ message: 'Invalid or expired token' });
     }
   });
+
+  fastify.decorate('requireScope', function (scope) {
+    return async function checkScope(request, reply) {
+      // scopes: [{ scope, venue_group_id }] or ['name', ...]
+      if (!names(request.user?.scopes).includes(scope)) {
+        return reply.code(403).send({ message: 'user does not have the permission' });
+      }
+    };
+  });
 }
 export default fp(authPlugin);
 ```
+(simplified; see the source for the exact code)
 
 - **Fails fast at registration time** if `secret` (i.e. `PUBLIC_PEM`) is falsy — this is what causes the whole server to fail to start when `PUBLIC_PEM` is unset (see [Configuration](./configuration.md) and [Troubleshooting](./troubleshooting.md)).
-- Decorates `fastify.authenticate`, an async function used as a route `preHandler`. It **only verifies** a token's signature/expiry via `jsonwebtoken`'s `jwt.verify(token, secret)` — it does not issue tokens, does not check roles/scopes, and does not call `jwt.verify` with an explicit `algorithms` allow-list (see [Security](./security.md) for the implications).
-- On success, the decoded JWT payload is attached to `request.user` for downstream handlers — **no route handler in this repository currently reads `request.user`** (observed: it is set but not consumed elsewhere in `src/routes/`).
-- Tested by `tests/unit/plugins/auth.test.js`.
+- Decorates `fastify.authenticate`, which verifies a token's signature/expiry with `jwt.verify(token, secret, { algorithms: ['RS256'] })` and attaches the payload to `request.user`. It does not issue tokens.
+- Decorates `fastify.requireScope(scope)`, which returns a hook that sends `403` unless `request.user.scopes` contains `scope` (object or string form).
+- Every route except `/health` uses both as `onRequest` hooks: `onRequest: [fastify.authenticate, fastify.requireScope('basic' | 'config_mgmt')]` (see [Security](./security.md) for which routes need which scope).
+- Tested by `tests/unit/plugins/auth.test.js`; `tests/unit/security.test.js` checks every route of the real server.
+
+## `src/utils/errorReply.js` — generic error replies
+
+`sendError(request, reply, error, action, statusCode = 400)` is used by every route `catch` block for unexpected errors. It logs the real error with `request.log.error` (tagged with the request id) and sends a generic message with a hint and the request id as a reference, so database details never reach the caller. See [Error Handling](./error-handling.md). Tested by `tests/unit/utils/errorReply.test.js`.
 
 ## `src/schemas/*` — JSON Schema definitions
 
@@ -140,13 +155,13 @@ Each schema file exports one JSON Schema object per route (e.g. `createDictionar
 export const commonErrorResponses = {
   400: validationErrorSchema,      // { message, details: [ { instancePath, message, keyword, params } ] }
   401: unauthorizedErrorSchema,    // { message }
-  403: forbiddenErrorSchema,       // { message }  — defined, but no route in src/routes/ ever returns 403
+  403: forbiddenErrorSchema,       // { message }  — returned by requireScope when a scope is missing
   404: notFoundErrorSchema,        // { message }
   500: internalServerErrorSchema,  // { message }
 };
 ```
 
-Every route schema spreads `...commonErrorResponses` into its `response` map. **Note:** `403 Forbidden` is documented in the shared schema and in Swagger for every route, but no handler in `src/routes/` ever calls `reply.code(403)` — there is currently no authorization layer that would produce it (see [Security](./security.md)).
+Every route schema spreads `...commonErrorResponses` into its `response` map. `403 Forbidden` is produced by `fastify.requireScope` when the token lacks the route's scope (see [Security](./security.md)). Each schema's `security` block names that scope (`[{ bearerAuth: ['basic'] }]` or `['config_mgmt']`).
 
 Per-resource schema files and their primary object shapes:
 
