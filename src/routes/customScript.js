@@ -7,6 +7,7 @@ import {
   updateCustomScriptSchema,
   deleteCustomScriptSchema
 } from '../schemas/customScriptSchema.js';
+import { sendError } from '../utils/errorReply.js';
 
 export default async function customScriptRoutes(fastify, options) {
 
@@ -15,7 +16,7 @@ export default async function customScriptRoutes(fastify, options) {
   // POST /custom_scripts
   fastify.post('/custom_scripts', {
     schema: createCustomScriptSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const newCustomScripts = request.body;
       try {
@@ -67,10 +68,7 @@ export default async function customScriptRoutes(fastify, options) {
         return reply.code(201).send(savedScripts);
 
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'create the custom scripts');
       }
     }
   });
@@ -78,7 +76,7 @@ export default async function customScriptRoutes(fastify, options) {
   // GET /custom_scripts
   fastify.get('/custom_scripts', {
     schema: getCustomScriptsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const {
         sort = 'asc',
@@ -133,10 +131,7 @@ export default async function customScriptRoutes(fastify, options) {
         reply.header('x-total-count', totalCount);
         return items;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'list the custom scripts');
       }
     }
   });
@@ -146,7 +141,7 @@ export default async function customScriptRoutes(fastify, options) {
   // GET /custom_scripts/{script_id}
   fastify.get('/custom_scripts/:script_id', {
     schema: getCustomScriptByIdSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { script_id } = request.params;
       try {
@@ -161,10 +156,7 @@ export default async function customScriptRoutes(fastify, options) {
 
         return customScriptItem;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'read the custom script');
       }
     }
   });
@@ -172,7 +164,7 @@ export default async function customScriptRoutes(fastify, options) {
   // PATCH /custom_scripts/{script_id}
   fastify.patch('/custom_scripts/:script_id', {
     schema: updateCustomScriptSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { script_id } = request.params;
       try {
@@ -229,10 +221,7 @@ export default async function customScriptRoutes(fastify, options) {
 
         return updatedDoc;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'update the custom script');
       }
     }
   });
@@ -240,7 +229,7 @@ export default async function customScriptRoutes(fastify, options) {
   // DELETE /custom_scripts/{script_id}
   fastify.delete('/custom_scripts/:script_id', {
     schema: deleteCustomScriptSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { script_id } = request.params;
       try {
@@ -274,10 +263,7 @@ export default async function customScriptRoutes(fastify, options) {
 
         return reply.code(204).send();
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'delete the custom script');
       }
     }
   });
@@ -285,7 +271,7 @@ export default async function customScriptRoutes(fastify, options) {
   // GET /custom_scripts/bulk_query
   fastify.post('/custom_scripts/bulk_query', {
     schema: bulkQueryCustomScriptsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const script_ids = request.body;
       try {
@@ -300,10 +286,7 @@ export default async function customScriptRoutes(fastify, options) {
 
         return customScriptItems;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'look up the custom scripts');
       }
     }
   });
