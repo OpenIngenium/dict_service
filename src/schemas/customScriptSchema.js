@@ -653,7 +653,7 @@ export const getCustomScriptsSchema = {
   summary: 'Get list of all scripts registered in Ingenium',
   description: 'Get list of all scripts registered in Ingenium',
   tags: ['Scripts'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   querystring: {
     type: 'object',
     properties: {
@@ -716,7 +716,7 @@ export const createCustomScriptSchema = {
   summary: 'Create a definition of a custom script in Ingenium',
   description: 'Create a custom script definition',
   tags: ['Scripts'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   body: {
     type: 'array',
     items: CustomScriptObjectSchemaWithoutId
@@ -736,7 +736,7 @@ export const bulkQueryCustomScriptsSchema = {
   summary: 'Queries custom scripts based on script ids',
   description: 'Queries custom scripts based on script ids. Using POST instead of GET since many ids may need to be sent. Returns up to 10000 scripts.',
   tags: ['Scripts'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   body: {
     description: 'A list of script IDs to query.',
     type: 'array',
@@ -760,7 +760,7 @@ export const getCustomScriptByIdSchema = {
   summary: 'Gets details of a single script',
   description: 'Gets the details on a single custom script',
   tags: ['Scripts'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['script_id'],
@@ -785,7 +785,7 @@ export const updateCustomScriptSchema = {
   summary: 'Update a custom script in Ingenium',
   description: 'Update a custom script definition. All fields except script_id and spec_hash can be updated.',
   tags: ['Scripts'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['script_id'],
@@ -811,7 +811,7 @@ export const deleteCustomScriptSchema = {
   summary: 'Deletes a custom script in Ingenium',
   description: 'Deletes a custom script definition. Fails if step palette entries reference this script.',
   tags: ['Scripts'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['script_id'],
