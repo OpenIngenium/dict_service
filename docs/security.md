@@ -6,21 +6,30 @@ This page documents security-relevant implementation details **as observed in th
 
 ## Authentication
 
-- **Mechanism:** JWT bearer tokens, verified (not issued) by `src/plugins/auth.js` using the [`jsonwebtoken`](https://www.npmjs.com/package/jsonwebtoken) package's `jwt.verify(token, secret)`, where `secret` is the `PUBLIC_PEM` environment variable (a PEM-encoded public key — see [Configuration](./configuration.md)).
-- **Enforcement point:** every route file except `src/routes/health.js` sets `preHandler: fastify.authenticate` on every route it registers. There is no global/`onRequest` hook that enforces this — it is applied **per-route, per-file**, meaning a new route added to an existing file without `preHandler: fastify.authenticate` would silently be unauthenticated. This is a structural fact worth checking when adding routes (see [Extending the Service](./extending.md)).
+- **Mechanism:** JWT bearer tokens, verified (not issued) by `src/plugins/auth.js` using the [`jsonwebtoken`](https://www.npmjs.com/package/jsonwebtoken) package's `jwt.verify(token, secret, { algorithms: ['RS256'] })`, where `secret` is the `PUBLIC_PEM` environment variable (a PEM-encoded public key — see [Configuration](./configuration.md)).
+- **Algorithm restriction:** only **RS256** is accepted (the algorithm auth-service and ingenium-lib sign with). A token with any other `alg` — including an HS256 token signed with the public key as a shared secret — is rejected with `401`.
+- **Enforcement point:** every route file except `src/routes/health.js` sets `onRequest: [fastify.authenticate, fastify.requireScope('<scope>')]` on every route it registers. The checks run in `onRequest`, before the body is parsed or validated, so a caller without the scope gets `401`/`403` and never reaches validation or the handler. They are applied **per route**: a new route must add both (see [Extending the Service](./extending.md)); `tests/unit/security.test.js` fails if any route other than `/health` is missing them.
 - **Token extraction:** `Authorization` header must start with `bearer ` (case-insensitive prefix check via `.toLowerCase().startsWith('bearer ')`); the token is `authHeader.slice(7)`.
-- **Failure responses:** `401 { message: 'Missing or invalid Authorization header' }` if the header is absent/malformed; `401 { message: 'Invalid or expired token' }` if `jwt.verify` throws (bad signature, expired, malformed token, etc.).
-- **On success:** the decoded payload is attached to `request.user`. **No route handler currently reads `request.user`** — there is no role/claim-based authorization built on top of it in this repository.
-- **Algorithm restriction:** `jwt.verify(token, secret)` is called **without an explicit `algorithms` option**. `jsonwebtoken` infers the algorithm from the token header by default in this call form. The repository does not configure an explicit allow-list (e.g. restricting to `RS256`). This is an **observed implementation detail**, not a claim about exploitability — evaluate it against your specific `jsonwebtoken` version and threat model if this matters for your deployment.
+- **Failure responses:** `401 { message: 'Missing or invalid Authorization header' }` if the header is absent/malformed; `401 { message: 'Invalid or expired token' }` if `jwt.verify` throws (bad signature, expired, wrong algorithm, malformed token, etc.).
+- **On success:** the decoded payload is attached to `request.user`; `requireScope` reads `request.user.scopes`.
+- **Not checked yet:** token revocation (the auth-service logout blacklist / `jti`) and `iss`/`aud`. Both wait on auth-service changes.
 - **Token issuance:** out of scope for this service entirely — per the README and the code, this service only verifies tokens presented to it; nothing in `src/` issues, refreshes, or revokes tokens.
 
 ## Authorization
 
-No authorization layer exists beyond "does the JWT verify." Specifically:
+Every route except `GET /api/v4/health` requires a scope from the token's `scopes` claim (`fastify.requireScope` in `src/plugins/auth.js`):
 
-- No role, scope, or permission checks appear anywhere in `src/routes/`.
-- `403 Forbidden` is defined in `src/schemas/shared_schemas/sharedSchemas.js` (`forbiddenErrorSchema`) and included in `commonErrorResponses` for every route's documented responses, but **no handler ever returns it** — it is documented in Swagger as a theoretical possibility that the current implementation does not produce.
-- Any holder of a JWT that verifies against `PUBLIC_PEM` can perform any operation on any resource exposed by this API.
+| Routes | Required scope |
+|---|---|
+| Reads: every `GET`, the six `POST .../bulk_query` lookups and `POST /vnv/vis/bulk` (24 routes) | `basic` |
+| Writes: every other `POST`, `PATCH` and `DELETE` (25 routes) — dictionary versions and their content, V&V items, custom scripts, built-in step enable/disable, custom palette steps | `config_mgmt` |
+| `GET /api/v4/health` | none |
+
+- Scopes may be `{ scope, venue_group_id }` objects (auth-service tokens) or plain strings (ingenium-lib tokens); both are accepted. `venue_group_id` is not used here.
+- A missing scope, or a token without a `scopes` claim, gets `403 { message: 'user does not have the permission' }`.
+- `config_mgmt` alone is enough for a write; it does not also need `basic`.
+- The required scope is also documented in each route schema (`security: [{ bearerAuth: ['<scope>'] }]`), so Swagger shows it.
+- Not enforced here: dictionary lifecycle rules (which `state` transitions are allowed, or blocking the delete of a RELEASED or in-use version). Any `config_mgmt` holder may change any state or delete any version, and deleting a version still removes all of its content, V&V items and custom scripts.
 
 ## Secrets handling
 
