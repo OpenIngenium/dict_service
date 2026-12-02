@@ -8,6 +8,7 @@ import {
 	deleteCustomStepSchema,
 	bulkQueryCustomStepsSchema
 } from '../schemas/stepPaletteSchema.js';
+import { sendError } from '../utils/errorReply.js';
 
 
 // Fixed element map fields for custom steps (always the same values)
@@ -29,7 +30,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// GET /step_palette/built_in
 	fastify.get('/step_palette/built_in', {
 		schema: getBuiltInStepsSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('basic')],
 		handler: async (request, reply) => {
 			try {
 				const { step_type, display_name, enable_disable } = request.query;
@@ -67,11 +68,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 				const builtInSteps = await cursor.all();
 				return builtInSteps;
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(500).send({
-					error: 'Internal Server Error',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'list the built-in steps', 500);
 			}
 		}
 	});
@@ -79,7 +76,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// PATCH /step_palette/built_in/{step_type}
 	fastify.patch('/step_palette/built_in/:step_type', {
 		schema: updateBuiltInStepSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
 		handler: async (request, reply) => {
 			try {
 				const { step_type } = request.params;
@@ -110,11 +107,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 				
 				return results[0];
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(500).send({
-					error: 'Internal Server Error',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'update the built-in step', 500);
 			}
 		}
 	});
@@ -122,7 +115,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// GET /step_palette/custom
 	fastify.get('/step_palette/custom', {
 		schema: getCustomStepsSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('basic')],
 		handler: async (request, reply) => {
 			try {
 				const { sort, limit = 20, offset = 0, wild = false, display_name } = request.query;
@@ -175,11 +168,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 				
 				return customSteps.map(augmentCustomStep);
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(500).send({
-					error: 'Internal Server Error',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'list the custom steps', 500);
 			}
 		}
 	});
@@ -187,7 +176,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// POST /step_palette/custom
 	fastify.post('/step_palette/custom', {
 		schema: createCustomStepsSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
 		handler: async (request, reply) => {
 			try {
 				const customSteps = request.body;
@@ -268,11 +257,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 				
 				return reply.code(201).send(createdSteps.map(augmentCustomStep));
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(500).send({
-					error: 'Internal Server Error',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'create the custom steps', 500);
 			}
 		}
 	});
@@ -280,7 +265,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// GET /step_palette/custom/{step_id}
 	fastify.get('/step_palette/custom/:step_id', {
 		schema: getCustomStepByIdSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('basic')],
 		handler: async (request, reply) => {
 			try {
 				const { step_id } = request.params;
@@ -303,11 +288,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 				
 				return augmentCustomStep(results[0]);
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(500).send({
-					error: 'Internal Server Error',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'read the custom step', 500);
 			}
 		}
 	});
@@ -315,7 +296,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// PATCH /step_palette/custom/{step_id}
 	fastify.patch('/step_palette/custom/:step_id', {
 		schema: updateCustomStepSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
 		handler: async (request, reply) => {
 			try {
 				const { step_id } = request.params;
@@ -346,11 +327,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 				
 				return augmentCustomStep(results[0]);
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(500).send({
-					error: 'Internal Server Error',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'update the custom step', 500);
 			}
 		}
 	});
@@ -358,7 +335,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// DELETE /step_palette/custom/{step_id}
 	fastify.delete('/step_palette/custom/:step_id', {
 		schema: deleteCustomStepSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
 		handler: async (request, reply) => {
 			try {
 				const { step_id } = request.params;
@@ -383,11 +360,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 				
 				return reply.code(204).send();
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(500).send({
-					error: 'Internal Server Error',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'delete the custom step', 500);
 			}
 		}
 	});
@@ -395,7 +368,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 	// POST /step_palette/custom/bulk_query
 	fastify.post('/step_palette/custom/bulk_query', {
 		schema: bulkQueryCustomStepsSchema,
-		preHandler: fastify.authenticate,
+		onRequest: [fastify.authenticate, fastify.requireScope('basic')],
 		handler: async (request, reply) => {
 			const step_ids = request.body;
 			try {
@@ -410,11 +383,7 @@ export default async function stepPaletteRoutes(fastify, options) {
 
 				return customSteps;
 			} catch (error) {
-				fastify.log.error(error);
-				reply.code(400).send({
-					error: 'Bad Request',
-					message: error.message
-				});
+				return sendError(request, reply, error, 'look up the custom steps');
 			}
 		}
 	});
