@@ -48,7 +48,7 @@ export const createVerificationItemSchema = {
   summary: 'Create a definition of a VI in Ingenium',
   description: 'Create a definition of a Verification Item in Ingenium',
   tags: ['Verification and Validation'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   body: {
     type: 'array',
     items: verificationItemObjectSchema,
@@ -68,7 +68,7 @@ export const getVerificationItemsSchema = {
   summary: 'Get list of all verification items',
   description: 'Get list of all verification items',
   tags: ['Verification and Validation'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   querystring: {
     type: 'object',
     properties: {
@@ -151,7 +151,7 @@ export const getVerificationItemByIdSchema = {
   summary: 'Details for a given verification item',
   description: 'Details for a given verification item',
   tags: ['Verification and Validation'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['vi_id'],
@@ -176,7 +176,7 @@ export const updateVerificationItemSchema = {
   summary: 'Updates a given verification item',
   description: 'Updates a given verification item',
   tags: ['Verification and Validation'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['vi_id'],
@@ -202,7 +202,7 @@ export const deleteVerificationItemSchema = {
   summary: 'Delete a given verification item',
   description: 'Delete for a given verification item',
   tags: ['Verification and Validation'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['vi_id'],
@@ -227,7 +227,7 @@ export const bulkQueryVerificationItemsSchema = {
   summary: 'Query of vis based on VI ids',
   description: 'Verification items. Post is used instead of Get since we need to pass many vi ids in request body. Returns up to 10000 VIs.',
   tags: ['Verification and Validation'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   body: {
     description: 'Array of VI ids to query for',
     type: 'array',
