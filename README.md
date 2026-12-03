@@ -41,7 +41,7 @@ All persistent state lives in ArangoDB. On startup, the service ensures the targ
 
 - **REST API over Fastify** with JSON Schema request/response validation (`src/schemas/`).
 - **Interactive API docs** via `@fastify/swagger` + `@fastify/swagger-ui`, served at `/api-docs`.
-- **JWT bearer authentication** on every route except `/api/v4/health` (`src/plugins/auth.js`).
+- **JWT bearer authentication (RS256) and scope checks** on every route except `/api/v4/health`: reads need `basic`, writes need `config_mgmt` (`src/plugins/auth.js`).
 - **ArangoDB-backed persistence** with automatic database/collection/index bootstrap (`src/plugins/arangodb.js`).
 - **Automatic built-in step seeding** for the step palette, kept in sync with `src/config/seed_builtin_steps.js` on every startup.
 - **Consistent list-endpoint conventions**: pagination (`limit`/`offset`), sorting (`sort`), field filters, wildcard/fuzzy search (`wild`), and an `x-total-count` response header.
@@ -113,14 +113,23 @@ npm install
 
 ### Authentication
 
-Every endpoint except `GET /api/v4/health` requires a JWT bearer token. The token is verified with the public key supplied via the `PUBLIC_PEM` environment variable (`src/plugins/auth.js`); this service verifies tokens, it does not issue them.
+Every endpoint except `GET /api/v4/health` requires an **RS256** JWT bearer token. The token is verified with the public key supplied via the `PUBLIC_PEM` environment variable (`src/plugins/auth.js`); this service verifies tokens, it does not issue them.
 
 ```bash
 curl -H "Authorization: Bearer <your_jwt_token>" \
   http://localhost:5000/api/v4/dictionaries/flight/versions
 ```
 
-Missing or invalid tokens receive a `401` response.
+The token's `scopes` claim must also contain the scope the endpoint needs:
+
+| Endpoints | Required scope |
+|---|---|
+| Reads: every `GET`, the `POST .../bulk_query` lookups and `POST /vnv/vis/bulk` | `basic` |
+| Writes: every other `POST`, `PATCH` and `DELETE` | `config_mgmt` |
+
+Missing, invalid, expired or non-RS256 tokens receive a `401`; a token without the required scope receives a `403`. See [Security](./docs/security.md).
+
+Unexpected (database) errors are logged in full on the server; the caller gets a generic message with a hint and a reference id to quote to an administrator (see [Error Handling](./docs/error-handling.md)).
 
 ### Core resources
 
@@ -173,7 +182,7 @@ All configuration is via environment variables, loaded with `dotenv` in `src/con
 |---|---|---|
 | `APP_PORT` | Port the Fastify server listens on | `5000` |
 | `APP_HOST` | Host/interface the server binds to | `0.0.0.0` |
-| `NODE_ENV` | Runtime environment (`development`, `production`, `test`) — selects the logger transport and controls whether raw error messages are exposed | `production` |
+| `NODE_ENV` | Runtime environment (`development`, `production`, `test`) — selects the logger transport and controls whether the global error handler exposes raw `500` messages (route-level database errors are always generic) | `production` |
 | `LOG_LEVEL` | Log verbosity read at startup | `info` |
 | `ARANGO_URL` | ArangoDB connection URL | `http://localhost:8529` |
 | `ARANGO_DB_NAME` | ArangoDB database name (created automatically on startup if missing) | `project_config` |
@@ -189,10 +198,11 @@ All configuration is via environment variables, loaded with `dotenv` in `src/con
 │   ├── app.js               # Process entry point (starts the Fastify server)
 │   ├── server.js            # Fastify instance, plugin registration, error handler
 │   ├── config/               # Environment config and step-palette seed data
-│   ├── plugins/              # ArangoDB and JWT auth Fastify plugins
+│   ├── plugins/              # ArangoDB and JWT auth Fastify plugins (authenticate, requireScope)
 │   ├── routes/                # Route handlers, one file per resource
-│   └── schemas/               # JSON Schema definitions for validation & Swagger
-├── tests/unit/                 # Jest unit tests (routes, plugins, config)
+│   ├── schemas/               # JSON Schema definitions for validation & Swagger
+│   └── utils/                 # errorReply.js: generic error replies, real error logged
+├── tests/unit/                 # Jest unit tests (routes, plugins, utils, config, security)
 ├── openapi.yaml                # Generated OpenAPI specification
 ├── Dockerfile
 └── .github/workflows/ci.yml    # GitHub Actions workflow

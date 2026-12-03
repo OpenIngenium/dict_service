@@ -43,26 +43,43 @@ This exact behavior (including the `NODE_ENV`-gated message and the `TeapotError
 
 Nearly every handler in `src/routes/*.js` wraps its body in `try { ... } catch (error) { ... }` and formats its own response, meaning **the global handler is rarely reached in normal operation** — it mainly catches schema-validation failures (which occur before the handler runs, so no route `try/catch` is involved) and any bug that produces an uncaught throw.
 
-Patterns observed, by route file:
+### Unexpected (database) errors: `sendError` (`src/utils/errorReply.js`)
 
-| File | Typical catch-block response | Notes |
+Every route `catch` block for an unexpected error calls `sendError(request, reply, error, action, statusCode = 400)`, which:
+
+1. **logs the real error** server-side with `request.log.error({ err, reference: request.id }, 'Failed to <action>')` (the log line also carries `reqId`), and
+2. **sends the caller a generic message with a hint** — never the raw ArangoDB message:
+
+```json
+{ "message": "Could not list the commands. Check the values in your request and try again. If it keeps failing, contact an administrator with reference 0f6c1b9e-7d2a-4c1e-9a43-2b8f5d1e6a70." }
+```
+
+For `500`s the hint is `"Could not <action> because of a server problem. Try again later. ..."`. The reference is the request id: `src/server.js` sets `genReqId: () => randomUUID()`, so it is unique across restarts and matches the `reqId`/`reference` fields of the log entry. To investigate a reported failure, search the logs for that reference.
+
+Responses that describe the request rather than the database keep their specific messages: validation errors (`400` with `details`), not-found (`404`) and duplicates (`409`).
+
+Status codes, by route file:
+
+| File | Generic catch-all | Other responses |
 |---|---|---|
-| `dictionary.js` | `reply.code(400).send({ error: 'Bad Request', message: error.message })` for most catches; explicit `404` for not-found; explicit `409` for duplicates; the DELETE handler additionally checks `error.message.includes('document not found')` to distinguish a `404` from a generic `500` | The only handler in the repo that string-matches an error message to choose a status code. |
-| `dictionaryContent.js` | Same `400`/`404`/`409` pattern as `dictionary.js`, repeated identically for commands/EVRs/channels/MIL-1553 | `fastify.log.error(error, 'Failed to save ...')` is called explicitly on create-handler failures, but not on get/patch/delete failures. |
-| `vnv.js` | Same `400`/`404`/`409` pattern | `fastify.log.error` called only on the create-handler's catch. |
-| `customScript.js` | Mostly `400` on any catch (including DB errors); explicit `404` on not-found; explicit `409` on the delete-blocked-by-step_palette-reference case | No explicit `fastify.log.error` calls in this file's catch blocks. |
-| `stepPalette.js` | Uses `500` (`Internal Server Error`) as the generic catch-all instead of `400` for built-in-step and most custom-step handlers, with explicit `404` for not-found; the `bulk_query` handler for custom steps uses `400` instead of `500` | **This file is the outlier** — it favors `500` for generic failures where every other route file in the repository favors `400`. This is an observed inconsistency in the codebase, not a documented convention. |
+| `dictionary.js` | `400`; the DELETE handler uses `500` | explicit `404` for not-found; explicit `409` for duplicates; the DELETE handler checks `error.message.includes('document not found')` to return a `404` instead of the `500` |
+| `dictionaryContent.js` | `400` | same `404`/`409` pattern, repeated for commands/EVRs/channels/MIL-1553 |
+| `vnv.js` | `400` | `404`/`409` |
+| `customScript.js` | `400` | `404`; `409` when a delete is blocked by a step-palette reference |
+| `stepPalette.js` | `500` for built-in-step and most custom-step handlers; `400` for custom-step `bulk_query` | `404`; `400` for duplicate or unknown `step_id`s |
 | `health.js` | No `try/catch` — the handler cannot fail (it returns a static object) | |
 
-**Practical implication:** a transient ArangoDB error during a `dictionary.js`/`dictionaryContent.js`/`vnv.js`/`customScript.js` request will typically surface to the client as a `400 Bad Request` (even though the actual cause is a server-side/database issue), whereas the same class of failure in `stepPalette.js` surfaces as a `500 Internal Server Error`. Anyone consuming this API programmatically should not assume `400` always means "client sent bad data" for every endpoint.
+**Auth errors** (`401`, `403`) come from `src/plugins/auth.js` before validation and the handler run; see [Security](./security.md).
+
+**Practical implication:** a transient ArangoDB error during a `dictionary.js`/`dictionaryContent.js`/`vnv.js`/`customScript.js` request will typically surface to the client as a generic `400 Bad Request` (even though the actual cause is a server-side/database issue), whereas the same class of failure in `stepPalette.js` surfaces as a generic `500 Internal Server Error`. Anyone consuming this API programmatically should not assume `400` always means "client sent bad data" for every endpoint.
 
 ## Logging
 
-All logging goes through Fastify's Pino-based `fastify.log` (see [Architecture § Logging](./architecture.md#logging)). There is no separate application logger, no log-shipping/aggregation configuration, and no correlation-ID middleware in `src/` — Fastify's built-in per-request logger (`request.log`) is available but is not explicitly used in any route handler (handlers use `fastify.log`, not `request.log`).
+All logging goes through Fastify's Pino-based logger (see [Architecture § Logging](./architecture.md#logging)). There is no separate application logger and no log-shipping/aggregation configuration in `src/`. Route errors are logged with the per-request logger (`request.log`, via `sendError`), so each entry carries the request id (`reqId`, a UUID) that the caller sees as the error reference.
 
 ## Retries & recovery
 
-No retry logic exists anywhere in `src/` — not for ArangoDB queries, not for JWT verification, not at startup (a failed ArangoDB connection at startup is fatal; see [Troubleshooting](./troubleshooting.md)). There is no circuit breaker, backoff, or reconnect logic for the ArangoDB connection after the initial bootstrap in `arangodb.js` — if the database becomes unreachable *after* successful startup, individual request handlers will simply have their `fastify.db.query(...)`/`collection.*` calls reject, which is then caught by that route's own `try/catch` (producing a `400` or `500` per the table above) rather than by any dedicated reconnection mechanism.
+No retry logic exists anywhere in `src/` — not for ArangoDB queries, not for JWT verification, not at startup (a failed ArangoDB connection at startup is fatal; see [Troubleshooting](./troubleshooting.md)). There is no circuit breaker, backoff, or reconnect logic for the ArangoDB connection after the initial bootstrap in `arangodb.js` — if the database becomes unreachable *after* successful startup, individual request handlers will simply have their `fastify.db.query(...)`/`collection.*` calls reject, which is then caught by that route's own `try/catch` (producing a generic `400` or `500` per the table above, with the real error in the log) rather than by any dedicated reconnection mechanism.
 
 ## Related pages
 

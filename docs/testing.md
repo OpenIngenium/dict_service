@@ -48,11 +48,14 @@ Per the comment in `jest.config.cjs`, the repository's stated policy is that fir
 tests/unit/
 ├── app.test.js              # src/app.js — listen success/failure paths
 ├── server.test.js            # src/server.js — routes, error handler branches, swagger, logger fallback
+├── security.test.js          # real src/server.js: scope, RS256 and error-reply checks on all 50 routes
 ├── config.test.js             # src/config/env.js defaults/overrides, seed data shape, schema module exports
 ├── mocks/testHelpers.js         # shared fixtures (see below)
 ├── plugins/
 │   ├── arangodb.test.js        # src/plugins/arangodb.js — bootstrap, index creation, step sync branches
-│   └── auth.test.js             # src/plugins/auth.js — header/token validation branches
+│   └── auth.test.js             # src/plugins/auth.js — header/token validation, RS256 pin, requireScope
+├── utils/
+│   └── errorReply.test.js       # src/utils/errorReply.js — generic message, reference, real error logged
 └── routes/
     ├── health.test.js
     ├── dictionary.test.js
@@ -70,18 +73,18 @@ Every file under `tests/unit/` maps to exactly one file under `src/` (or to `src
 createMockCollection(name)   // { name, byExample, save, saveAll, update, remove, exists, create, ensureIndex } — all jest.fn()
 createMockDb()                // { collection: jest.fn(name => cached mock collection), query: jest.fn(), close: jest.fn() }
 makeCursor({ all, next, extra }) // mock AQL cursor: { all: jest.fn().mockResolvedValue(all), next: jest.fn().mockResolvedValue(next), extra }
-buildTestApp(routePlugin, { db, authenticate, prefix = '/api/v4' })
-  // new Fastify() with fastify.decorate('db', ...) and fastify.decorate('authenticate', ...) pre-set,
+buildTestApp(routePlugin, { db, authenticate, requireScope, prefix = '/api/v4' })
+  // new Fastify() with fastify.decorate('db' | 'authenticate' | 'requireScope', ...) pre-set,
   // then registers the route plugin under `prefix` and awaits `.ready()`
 ```
 
-This is the backbone of every route test: route plugins are tested **in isolation** from real ArangoDB and real JWT verification by injecting mock `db`/`authenticate` decorators via `buildTestApp`. A typical route test (see `tests/unit/routes/dictionary.test.js`) queues up mock cursor responses on `db.query` (via `mockResolvedValueOnce`) in the exact order the handler is expected to issue them, then asserts on the HTTP response from `app.inject(...)`.
+This is the backbone of every route test: route plugins are tested **in isolation** from real ArangoDB and real JWT verification by injecting mock `db`/`authenticate`/`requireScope` decorators via `buildTestApp`. The real auth and scope checks are covered by `plugins/auth.test.js` and, across every route of the real server, by `security.test.js`. A typical route test (see `tests/unit/routes/dictionary.test.js`) queues up mock cursor responses on `db.query` (via `mockResolvedValueOnce`) in the exact order the handler is expected to issue them, then asserts on the HTTP response from `app.inject(...)`.
 
 ## What's mocked vs. real
 
-- **Mocked always in route tests:** ArangoDB (`fastify.db`), authentication (`fastify.authenticate` defaults to a no-op `async () => {}` unless overridden). No real network I/O occurs.
-- **Mocked in `server.test.js`/`arangodb.test.js`:** the `arangojs` module itself, via `jest.unstable_mockModule('arangojs', ...)`, so even the "integration-flavored" tests that import the real `server.js`/`arangodb.js` never touch a real database.
-- **Mocked in `auth.test.js`:** nothing needs mocking for the crypto — real `jsonwebtoken` is used with a test secret/token pair, since JWT verification is pure computation with no I/O.
+- **Mocked always in route tests:** ArangoDB (`fastify.db`), authentication (`fastify.authenticate` defaults to a no-op `async () => {}` and `fastify.requireScope` to `() => async () => {}` unless overridden). No real network I/O occurs.
+- **Mocked in `server.test.js`/`security.test.js`/`arangodb.test.js`:** the `arangojs` module itself, via `jest.unstable_mockModule('arangojs', ...)`, so even the "integration-flavored" tests that import the real `server.js`/`arangodb.js` never touch a real database.
+- **Mocked in `auth.test.js` and `security.test.js`:** nothing needs mocking for the crypto — real `jsonwebtoken` is used with a throwaway RS256 key pair generated in the test (`crypto.generateKeyPairSync`), since JWT verification is pure computation with no I/O.
 - **Real:** the actual Fastify instance, route registration, JSON Schema validation (ajv), and the global error handler — these run for real in every test, which is how `server.test.js` can assert on actual validation-error response shapes.
 
 ## CI enforcement

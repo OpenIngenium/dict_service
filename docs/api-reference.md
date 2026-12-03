@@ -4,7 +4,13 @@
 
 All endpoints are mounted under `/api/v4` (see `src/server.js`). Full request/response JSON Schemas are authoritative in `src/schemas/*.js` and rendered live at `/api-docs` (Swagger UI) or `/api-docs/json` (raw spec); a static export also exists at [`openapi.yaml`](../openapi.yaml) (see the caveat in [Repository Structure](./repository-structure.md#directory-relationships) about its freshness). This page summarizes behavior that isn't obvious from the schema alone — business rules, side effects, and status codes actually implemented in `src/routes/`.
 
-**Authentication:** every endpoint below requires `Authorization: Bearer <jwt>` **except** `GET /api/v4/health`. See [Security](./security.md).
+**Authentication and scopes:** every endpoint below requires `Authorization: Bearer <jwt>` (RS256) **except** `GET /api/v4/health`. The token must also carry the endpoint's scope:
+- **`basic`** for reads: every `GET`, the `POST .../bulk_query` lookups and `POST /vnv/vis/bulk`;
+- **`config_mgmt`** for writes: every other `POST`, `PATCH` and `DELETE`.
+
+No token or an invalid one gets `401`; a missing scope gets `403 { message: 'user does not have the permission' }`. The scope is also listed in each operation's `security` block in Swagger and `openapi.yaml`. See [Security](./security.md).
+
+**Errors:** unexpected (database) failures return a generic `400` or `500` whose message ends with `reference <request id>`; the real error is in the server log under that id. See [Error Handling](./error-handling.md).
 
 **List-endpoint conventions**, implemented consistently across resources that support listing:
 - `limit` / `offset` — pagination (AQL `LIMIT @offset, @limit`).

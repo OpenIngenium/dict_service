@@ -21,9 +21,17 @@ This page lists failure modes that can be established directly from the implemen
 Two distinct causes produce a `401` from `src/plugins/auth.js`, distinguishable by the response `message`:
 
 - `"Missing or invalid Authorization header"` — the `Authorization` header is absent, or doesn't start with `bearer ` (case-insensitive). Check that the header is present and correctly formatted: `Authorization: Bearer <token>`.
-- `"Invalid or expired token"` — `jwt.verify(token, PUBLIC_PEM)` threw. This covers an expired token, a signature that doesn't match `PUBLIC_PEM`, or a malformed token. Confirm the token was signed with the private key corresponding to the `PUBLIC_PEM` configured on this service, and that it hasn't expired.
+- `"Invalid or expired token"` — `jwt.verify(token, PUBLIC_PEM, { algorithms: ['RS256'] })` threw. This covers an expired token, a signature that doesn't match `PUBLIC_PEM`, a token not signed with RS256 (e.g. an HS256 test token), or a malformed token. Confirm the token was signed with RS256 using the private key corresponding to the `PUBLIC_PEM` configured on this service, and that it hasn't expired.
 
 Note that `GET /api/v4/health` is the only endpoint that never requires authentication — if it also fails, the problem is not auth-related (see startup failure modes above).
+
+## A request returns 403 "user does not have the permission"
+
+The token is valid but its `scopes` claim lacks the scope the endpoint needs: `basic` for reads (every `GET`, the `bulk_query` lookups and `POST /vnv/vis/bulk`), `config_mgmt` for every other `POST`/`PATCH`/`DELETE` (see [Security](./security.md#authorization)). Give the user a role with that scope in auth-service, then log in again (a refreshed token keeps its old scopes). Loader scripts using a personal token need `config_mgmt` too.
+
+## An error message says "contact an administrator with reference …"
+
+The request hit an unexpected (usually database) error. The real error is not sent to the caller; it is in the service log under that reference, which is the request id (`reqId` and `reference` fields of the `Failed to <action>` log entry). Search the logs for it. See [Error Handling](./error-handling.md).
 
 ## Docker build fails to pull the base image
 

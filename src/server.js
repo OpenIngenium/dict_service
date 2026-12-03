@@ -1,4 +1,5 @@
 // Import Fastify
+import { randomUUID } from 'node:crypto';
 import Fastify from 'fastify';
 import fastifySwagger from '@fastify/swagger';
 import fastifySwaggerUi from '@fastify/swagger-ui';
@@ -30,7 +31,9 @@ const envToLogger = {
 const fastify = Fastify({
   logger: envToLogger[NODE_ENV] ?? true, // defaults to true if no entry matches in the map
   bodyLimit: 100 * 1024 * 1024,
-  maxParamLength: 200 
+  maxParamLength: 200,
+  // Unique across restarts: error replies quote it as a reference for the logs
+  genReqId: () => randomUUID()
 })
 // Register Auth Plugin
 fastify.register(authPlugin, { secret: PUBLIC_PEM });

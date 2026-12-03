@@ -123,7 +123,7 @@ export const createCommandSchema = {
   summary: 'create a command',
   description: 'Creates a command in the specified dictionary',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -158,7 +158,7 @@ export const getCommandsSchema = {
   summary: 'Get a list of commands',
   description: 'Returns a list of commands based on query parameters.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -231,7 +231,7 @@ export const bulkQueryCommandsSchema = {
   summary: 'Queries commands based on a list of command stems',
   description: 'Queries commands based on command stems. Using POST instead of GET since many stems may need to be sent. Returns up to 10000 cmds.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -269,7 +269,7 @@ export const getCommandByStemSchema = {
   summary: 'Get details of a command',
   description: 'Returns the details of the specified command',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'cmd_stem'],
@@ -303,7 +303,7 @@ export const updateCommandSchema = {
   summary: 'update a command',
   description: 'Updates a command in the specified dictionary',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'cmd_stem'],
@@ -338,7 +338,7 @@ export const deleteCommandSchema = {
   summary: 'Delete a command',
   description: 'Deletes the specified command from the dictionary version',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'cmd_stem'],
@@ -403,7 +403,7 @@ export const createEvrSchema = {
   summary: 'Create an EVR',
   description: 'Creates an EVR',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -438,7 +438,7 @@ export const getEvrsSchema = {
   summary: 'Get a list of evrs',
   description: 'Returns a list of evrs based on query parameters.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -523,7 +523,7 @@ export const bulkQueryEvrsSchema = {
   summary: 'Queries EVRS based on a list of EVR Names',
   description: 'Queries EVRS based on evr names. Using POST instead of GET since many names may need to be sent. Returns up to 10000 evrs.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -561,7 +561,7 @@ export const getEvrByNameSchema = {
   summary: 'Get details of a given evr',
   description: 'Returns the details of the EVR specified.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'evr_name'],
@@ -595,7 +595,7 @@ export const updateEvrSchema = {
   summary: 'update an evr',
   description: 'Updates an evr in the specified dictionary',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'evr_name'],
@@ -630,7 +630,7 @@ export const deleteEvrSchema = {
   summary: 'Delete an EVR',
   description: 'Deletes the specified EVR from the dictionary version',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'evr_name'],
@@ -710,7 +710,7 @@ export const createChannelSchema = {
   summary: 'Create an Telemetry Channel',
   description: 'Creates an Telemetry Channel',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -745,7 +745,7 @@ export const getChannelsSchema = {
   summary: 'Get a list of channels',
   description: 'Returns a list of channels based on query parameters.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -827,7 +827,7 @@ export const bulkQueryChannelsSchema = {
   summary: 'Queries Channels based on a list of Channel Names',
   description: 'Queries Channels based on channel names. Using POST instead of GET since many names may need to be sent. Returns up to 10000 channels.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -865,7 +865,7 @@ export const getChannelByNameSchema = {
   summary: 'Get details of a give channel',
   description: 'Returns the specifics of the Channel specified.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'channel_name'],
@@ -899,7 +899,7 @@ export const updateChannelSchema = {
   summary: 'update a channel',
   description: 'Updates a channel in the specified dictionary',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'channel_name'],
@@ -934,7 +934,7 @@ export const deleteChannelSchema = {
   summary: 'Delete an Channel',
   description: 'Deletes the specified channel from the dictionary version',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'channel_name'],
@@ -1015,7 +1015,7 @@ export const createMil1553VariableSchema = {
   summary: 'Create a 1553 Variable',
   description: 'Creates a 1553 Variable',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -1050,7 +1050,7 @@ export const getMil1553VariablesSchema = {
   summary: 'Get a list of 1553 variables',
   description: 'Returns a list of 1553 channels based on query parameters.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -1141,7 +1141,7 @@ export const bulkQueryMil1553VariablesSchema = {
   summary: 'Queries mil1553 variables based on a list of mil Names',
   description: 'Queries mil1553 variables based on mil1553 names. Using POST instead of GET since many names may need to be sent. Returns up to 10000 variables.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -1179,7 +1179,7 @@ export const getMil1553VariableByNameSchema = {
   summary: 'Get details of a given 1553 variable',
   description: 'Returns the specifics of the 1553 variable specified.',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'mil1553_name'],
@@ -1213,7 +1213,7 @@ export const updateMil1553VariableSchema = {
   summary: 'update a mil1553 variable',
   description: 'Updates an mil1553 variable in the specified dictionary',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'mil1553_name'],
@@ -1248,7 +1248,7 @@ export const deleteMil1553VariableSchema = {
   summary: 'Delete an mil1553 variable',
   description: 'Deletes the specified mil1553 variable from the dictionary version',
   tags: ['Dictionary Content'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version', 'mil1553_name'],

@@ -6,6 +6,7 @@ import {
   deleteVerificationItemSchema,
   bulkQueryVerificationItemsSchema
 } from '../schemas/vnvSchema.js';
+import { sendError } from '../utils/errorReply.js';
 
 
 export default async function vnvRoutes(fastify, options) {
@@ -15,7 +16,7 @@ export default async function vnvRoutes(fastify, options) {
   // POST /vnv/vis
   fastify.post('/vnv/vis', {
     schema: createVerificationItemSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const verificationItems = request.body;
       const collection = fastify.db.collection('vnv');
@@ -60,11 +61,7 @@ export default async function vnvRoutes(fastify, options) {
         return reply.code(201).send(savedItems);
 
       } catch (error) {
-        fastify.log.error(error, 'Failed to save verification items');
-        return reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'create the V&V items');
       }
     }
   });
@@ -73,7 +70,7 @@ export default async function vnvRoutes(fastify, options) {
   // GET /vnv/vis
   fastify.get('/vnv/vis', {
     schema: getVerificationItemsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const {
         sort = 'asc',
@@ -132,10 +129,7 @@ export default async function vnvRoutes(fastify, options) {
         reply.header('x-total-count', totalCount);
         return items;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'list the V&V items');
       }
     }
   });
@@ -145,7 +139,7 @@ export default async function vnvRoutes(fastify, options) {
   // GET /vnv/vis/{vi_id}
   fastify.get('/vnv/vis/:vi_id', {
     schema: getVerificationItemByIdSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { vi_id } = request.params;
 
@@ -161,10 +155,7 @@ export default async function vnvRoutes(fastify, options) {
         }
         return verificationItem;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'read the V&V item');
       }
     }
   });
@@ -172,7 +163,7 @@ export default async function vnvRoutes(fastify, options) {
   // PATCH /vnv/vis/{vi_id}
   fastify.patch('/vnv/vis/:vi_id', {
     schema: updateVerificationItemSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { vi_id } = request.params;
       const updateData = request.body;
@@ -191,10 +182,7 @@ export default async function vnvRoutes(fastify, options) {
         const { new: updatedDoc } = await collection.update(existingDoc._key, updateData, { returnNew: true });
         return updatedDoc;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'update the V&V item');
       }
     }
   });
@@ -202,7 +190,7 @@ export default async function vnvRoutes(fastify, options) {
   // DELETE /vnv/vis/{vi_id}
   fastify.delete('/vnv/vis/:vi_id', {
     schema: deleteVerificationItemSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { vi_id } = request.params;
       try {
@@ -219,10 +207,7 @@ export default async function vnvRoutes(fastify, options) {
 
         return reply.code(204).send();
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'delete the V&V item');
       }
     }
   });
@@ -230,7 +215,7 @@ export default async function vnvRoutes(fastify, options) {
   // POST /vnv/vis/bulk
   fastify.post('/vnv/vis/bulk', {
     schema: bulkQueryVerificationItemsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const vi_ids = request.body;
       try {
@@ -246,10 +231,7 @@ export default async function vnvRoutes(fastify, options) {
 
         return verificationItems;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'look up the V&V items');
       }
     }
   });

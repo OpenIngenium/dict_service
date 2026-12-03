@@ -70,7 +70,8 @@ describe('dictionary routes', () => {
       });
 
       expect(res.statusCode).toBe(400);
-      expect(res.json().message).toBe('db down');
+      expect(res.json().message).toMatch(/^Could not create the dictionary version\. Check the values in your request/);
+      expect(res.body).not.toContain('db down');
     });
   });
 
@@ -113,7 +114,8 @@ describe('dictionary routes', () => {
       const res = await app.inject({ method: 'GET', url: BASE });
 
       expect(res.statusCode).toBe(400);
-      expect(res.json().message).toBe('list failed');
+      expect(res.json().message).toMatch(/^Could not list the dictionary versions\./);
+      expect(res.body).not.toContain('list failed');
     });
   });
 
@@ -235,6 +237,8 @@ describe('dictionary routes', () => {
       const res = await app.inject({ method: 'DELETE', url: `${BASE}/1.0.0` });
 
       expect(res.statusCode).toBe(500);
+      expect(res.json().message).toMatch(/^Could not delete the dictionary version because of a server problem\./);
+      expect(res.body).not.toContain('unexpected');
     });
   });
 });

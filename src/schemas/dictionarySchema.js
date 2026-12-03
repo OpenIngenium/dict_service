@@ -36,7 +36,7 @@ export const getDictionariesSchema = {
   summary: 'Get a list of available versions',
   description: 'Returns a list of versions of the dictionary.',
   tags: ['Dictionary'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type'],
@@ -102,7 +102,7 @@ export const createDictionarySchema = {
   summary: 'Create a new dictionary',
   description: 'Creates a new dictionary version in the Ingenium Dictionary Service',
   tags: ['Dictionary'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type'],
@@ -155,7 +155,7 @@ export const getDictionaryByVersionSchema = {
   summary: 'Get details of a dictionary',
   description: 'Returns the details of the specified dictionary.',
   tags: ['Dictionary'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['basic'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -186,7 +186,7 @@ export const deleteDictionarySchema = {
   summary: 'Deletes a dictionary',
   description: 'Deletes the specified dictionary.',
   tags: ['Dictionary'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],
@@ -216,7 +216,7 @@ export const updateDictionarySchema = {
   summary: 'Updates Dictionary',
   description: 'Updates the content of a dictionary version in the Ingenium Dictionary Service',
   tags: ['Dictionary'],
-  security: [{ bearerAuth: [] }],
+  security: [{ bearerAuth: ['config_mgmt'] }],
   params: {
     type: 'object',
     required: ['dictionary_type', 'dictionary_version'],

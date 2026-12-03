@@ -1,4 +1,5 @@
 import { getDictionariesSchema, createDictionarySchema, getDictionaryByVersionSchema, deleteDictionarySchema, updateDictionarySchema } from '../schemas/dictionarySchema.js'
+import { sendError } from '../utils/errorReply.js';
 
 export default async function dictionaryRoutes(fastify, options) {
 
@@ -7,7 +8,7 @@ export default async function dictionaryRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions
   fastify.post('/dictionaries/:dictionary_type/versions', {
     schema: createDictionarySchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type } = request.params;
       const {
@@ -62,11 +63,7 @@ export default async function dictionaryRoutes(fastify, options) {
 
         return { dictionary_info: newDictionary };
       } catch (error) {
-        fastify.log.error(error, 'Failed to insert dictionary');
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'create the dictionary version');
       }
     }
   });
@@ -74,7 +71,7 @@ export default async function dictionaryRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions
   fastify.get('/dictionaries/:dictionary_type/versions', {
     schema: getDictionariesSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const {
         dictionary_type
@@ -133,10 +130,7 @@ export default async function dictionaryRoutes(fastify, options) {
         reply.header('x-total-count', totalCount);
         return dictionaryVersions;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'list the dictionary versions');
       }
     }
   });
@@ -144,7 +138,7 @@ export default async function dictionaryRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version', {
     schema: getDictionaryByVersionSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
 
@@ -160,10 +154,7 @@ export default async function dictionaryRoutes(fastify, options) {
         }
         return dictionary;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'read the dictionary version');
       }
     }
   });
@@ -171,7 +162,7 @@ export default async function dictionaryRoutes(fastify, options) {
   // PATCH /dictionaries/{dictionary_type}/versions/{dictionary_version}
   fastify.patch('/dictionaries/:dictionary_type/versions/:dictionary_version', {
     schema: updateDictionarySchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const { dictionary_description, state } = request.body;
@@ -195,10 +186,7 @@ export default async function dictionaryRoutes(fastify, options) {
 
         return { dictionary_info: updatedDoc };
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'update the dictionary version');
       }
     }
   });
@@ -206,7 +194,7 @@ export default async function dictionaryRoutes(fastify, options) {
   // DELETE /dictionaries/{dictionary_type}/versions/{dictionary_version}
   fastify.delete('/dictionaries/:dictionary_type/versions/:dictionary_version', {
     schema: deleteDictionarySchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
 
@@ -247,10 +235,7 @@ export default async function dictionaryRoutes(fastify, options) {
         }
 
         // Generic server error
-        return reply.code(500).send({
-          error: 'Internal Server Error',
-          message: 'An unexpected error occurred.'
-        });
+        return sendError(request, reply, error, 'delete the dictionary version', 500);
       }
     }
   });

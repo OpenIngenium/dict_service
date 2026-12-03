@@ -24,6 +24,7 @@ import {
   updateMil1553VariableSchema,
   deleteMil1553VariableSchema,
 } from '../schemas/dictionaryContentSchema.js'
+import { sendError } from '../utils/errorReply.js';
 
 export default async function dictionaryContentRoutes(fastify, options) {
 
@@ -37,7 +38,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/cmds', {
     schema: createCommandSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const newCommands = request.body;
@@ -92,11 +93,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         return reply.code(201).send(savedCommands);
 
       } catch (error) {
-        fastify.log.error(error, 'Failed to save commands');
-        return reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'create the commands');
       }
     }
   });
@@ -104,7 +101,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/cmds', {
     schema: getCommandsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const {
@@ -157,10 +154,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         return items;
 
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'list the commands');
       }
     }
   });
@@ -168,7 +162,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds/bulk_query
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/cmds/bulk_query', {
     schema: bulkQueryCommandsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const command_stems = request.body;
@@ -191,10 +185,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         const commands = await cursor.all();
         return commands
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'look up the commands');
       }
     }
   });
@@ -202,7 +193,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds/{cmd_stem}
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/cmds/:cmd_stem', {
     schema: getCommandByStemSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, cmd_stem } = request.params;
 
@@ -218,10 +209,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return existingDoc
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'read the command');
       }
     }
   });
@@ -229,7 +217,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // PATCH /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds/{cmd_stem}
   fastify.patch('/dictionaries/:dictionary_type/versions/:dictionary_version/cmds/:cmd_stem', {
     schema: updateCommandSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, cmd_stem } = request.params;
       const patchCommand = request.body;
@@ -247,10 +235,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         const { new: updatedDoc } = await commandCollection.update(existingDoc._key, patchCommand, { returnNew: true });
         return updatedDoc;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'update the command');
       }
     }
   });
@@ -258,7 +243,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // DELETE /dictionaries/{dictionary_type}/versions/{dictionary_version}/cmds/{cmd_stem}
   fastify.delete('/dictionaries/:dictionary_type/versions/:dictionary_version/cmds/:cmd_stem', {
     schema: deleteCommandSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, cmd_stem } = request.params;
 
@@ -276,10 +261,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return reply.code(204).send();
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'delete the command');
       }
     }
   });
@@ -288,7 +270,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/evrs', {
     schema: createEvrSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const newEvrs = request.body;
@@ -342,11 +324,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return reply.code(201).send(savedEvrs);
       } catch (error) {
-        fastify.log.error(error, 'Failed to save EVRs');
-        return reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'create the EVRs');
       }
     }
   });
@@ -354,7 +332,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/evrs', {
     schema: getEvrsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const {
@@ -413,10 +391,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         return items;
 
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'list the EVRs');
       }
     }
   });
@@ -424,7 +399,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs/bulk_query
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/evrs/bulk_query', {
     schema: bulkQueryEvrsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const evr_names = request.body;
@@ -446,10 +421,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         const evers = await cursor.all();
         return evers
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'look up the EVRs');
       }
     }
   });
@@ -457,7 +429,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs/{evr_name}
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/evrs/:evr_name', {
     schema: getEvrByNameSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, evr_name } = request.params;
 
@@ -473,10 +445,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return existingDoc
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'read the EVR');
       }
     }
   });
@@ -484,7 +453,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // PATCH /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs/{evr_name}
   fastify.patch('/dictionaries/:dictionary_type/versions/:dictionary_version/evrs/:evr_name', {
     schema: updateEvrSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, evr_name } = request.params;
       const patchEvr = request.body;
@@ -503,10 +472,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         return updatedDoc;
 
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'update the EVR');
       }
     }
   });
@@ -514,7 +480,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // DELETE /dictionaries/{dictionary_type}/versions/{dictionary_version}/evrs/{evr_name}
   fastify.delete('/dictionaries/:dictionary_type/versions/:dictionary_version/evrs/:evr_name', {
     schema: deleteEvrSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, evr_name } = request.params;
 
@@ -532,10 +498,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return reply.code(204).send();
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'delete the EVR');
       }
     }
   });
@@ -544,7 +507,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/channels', {
     schema: createChannelSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const newChannels = request.body;
@@ -598,11 +561,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return reply.code(201).send(savedChannels);
       } catch (error) {
-        fastify.log.error(error, 'Failed to save channels');
-        return reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'create the channels');
       }
     }
   });
@@ -610,7 +569,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/channels', {
     schema: getChannelsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const {
@@ -668,10 +627,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
 
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'list the channels');
       }
     }
   });
@@ -679,7 +635,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels/bulk_query
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/channels/bulk_query', {
     schema: bulkQueryChannelsSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const channel_names = request.body;
@@ -702,10 +658,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         const channels = await cursor.all();
         return channels
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'look up the channels');
       }
     }
   });
@@ -713,7 +666,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels/{channel_name}
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/channels/:channel_name', {
     schema: getChannelByNameSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, channel_name } = request.params;
 
@@ -728,10 +681,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         }
         return existingDoc
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'read the channel');
       }
     }
   });
@@ -739,7 +689,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // PATCH /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels/{channel_name}
   fastify.patch('/dictionaries/:dictionary_type/versions/:dictionary_version/channels/:channel_name', {
     schema: updateChannelSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, channel_name } = request.params;
       const patchChannel = request.body;
@@ -758,10 +708,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         return updatedDoc;
 
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'update the channel');
       }
     }
   });
@@ -769,7 +716,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // DELETE /dictionaries/{dictionary_type}/versions/{dictionary_version}/channels/{channel_name}
   fastify.delete('/dictionaries/:dictionary_type/versions/:dictionary_version/channels/:channel_name', {
     schema: deleteChannelSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, channel_name } = request.params;
 
@@ -787,10 +734,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return reply.code(204).send();
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'delete the channel');
       }
     }
   });
@@ -799,7 +743,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/mil1553', {
     schema: createMil1553VariableSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const newMil1553s = request.body;
@@ -853,11 +797,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return reply.code(201).send(savedMil1553s);
       } catch (error) {
-        fastify.log.error(error, 'Failed to save MIL-1553 items');
-        return reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'create the MIL-1553 variables');
       }
     }
   });
@@ -865,7 +805,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553    
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/mil1553', {
     schema: getMil1553VariablesSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const {
@@ -925,10 +865,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         reply.header('x-total-count', totalCount);
         return items;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'list the MIL-1553 variables');
       }
     }
   });
@@ -936,7 +873,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // POST /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553/bulk_query
   fastify.post('/dictionaries/:dictionary_type/versions/:dictionary_version/mil1553/bulk_query', {
     schema: bulkQueryMil1553VariablesSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version } = request.params;
       const mil1553_names = request.body;
@@ -959,10 +896,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         const channels = await cursor.all();
         return channels
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'look up the MIL-1553 variables');
       }
     }
   });
@@ -970,7 +904,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // GET /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553/{mil1553_name}
   fastify.get('/dictionaries/:dictionary_type/versions/:dictionary_version/mil1553/:mil1553_name', {
     schema: getMil1553VariableByNameSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('basic')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, mil1553_name } = request.params;
 
@@ -985,10 +919,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         }
         return existingDoc
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'read the MIL-1553 variable');
       }
     }
   });
@@ -996,7 +927,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // PATCH /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553/{mil1553_name}
   fastify.patch('/dictionaries/:dictionary_type/versions/:dictionary_version/mil1553/:mil1553_name', {
     schema: updateMil1553VariableSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, mil1553_name } = request.params;
       const patchMil1553 = request.body;
@@ -1014,10 +945,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
         const { new: updatedDoc } = await mil1553Collection.update(existingDoc._key, patchMil1553, { returnNew: true });
         return updatedDoc;
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'update the MIL-1553 variable');
       }
     }
   });
@@ -1025,7 +953,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
   // DELETE /dictionaries/{dictionary_type}/versions/{dictionary_version}/mil1553/{mil1553_name}
   fastify.delete('/dictionaries/:dictionary_type/versions/:dictionary_version/mil1553/:mil1553_name', {
     schema: deleteMil1553VariableSchema,
-    preHandler: fastify.authenticate,
+    onRequest: [fastify.authenticate, fastify.requireScope('config_mgmt')],
     handler: async (request, reply) => {
       const { dictionary_type, dictionary_version, mil1553_name } = request.params;
 
@@ -1043,10 +971,7 @@ export default async function dictionaryContentRoutes(fastify, options) {
 
         return reply.code(204).send();
       } catch (error) {
-        reply.code(400).send({
-          error: 'Bad Request',
-          message: error.message
-        });
+        return sendError(request, reply, error, 'delete the MIL-1553 variable');
       }
     }
   });

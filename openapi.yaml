@@ -174,7 +174,8 @@ paths:
           required: true
           description: Type of Dictionary (sse/flight)
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. Dictionary Created
@@ -381,7 +382,8 @@ paths:
           required: true
           description: Type of Dictionary (sse/flight)
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of all the dictionaries.
@@ -547,7 +549,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. Details of the dictionary.
@@ -724,7 +727,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. Dictionary updated.
@@ -885,7 +889,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. Dictionary Deleted.
@@ -1115,7 +1120,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "201":
           description: Success. The command is created.
@@ -1392,7 +1398,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. a list of all the cmds.
@@ -1637,7 +1644,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of matching commands.
@@ -1872,7 +1880,8 @@ paths:
           required: true
           description: The Command Stem to return the details for
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. The command details.
@@ -2202,7 +2211,8 @@ paths:
           required: true
           description: The Command Stem to update
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. The command is updated.
@@ -2434,7 +2444,8 @@ paths:
           required: true
           description: The Command Stem to delete
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. Deletion.
@@ -2591,7 +2602,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "201":
           description: Success. An evr is created.
@@ -2812,7 +2824,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. a list of all the evrs.
@@ -2984,7 +2997,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of matching EVRs.
@@ -3146,7 +3160,8 @@ paths:
           required: true
           description: The name of the EVR to return
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. An evr.
@@ -3330,7 +3345,8 @@ paths:
           required: true
           description: The name of the EVR to update
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. The evr is updated.
@@ -3489,7 +3505,8 @@ paths:
           required: true
           description: The name of the EVR to delete
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. Deletion.
@@ -3676,7 +3693,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "201":
           description: Success. An Channel is created.
@@ -3924,7 +3942,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. a list of all the channels.
@@ -4126,7 +4145,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of matching Channels.
@@ -4318,7 +4338,8 @@ paths:
           required: true
           description: The name of the EHA to return
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A Channel.
@@ -4562,7 +4583,8 @@ paths:
           required: true
           description: The name of the EHA to update
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. The channel is updated.
@@ -4751,7 +4773,8 @@ paths:
           required: true
           description: The name of the EHA to delete
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. Deletion.
@@ -4938,7 +4961,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "201":
           description: Success. An 1553 Variable is created.
@@ -5204,7 +5228,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of mil1553 variables.
@@ -5407,7 +5432,8 @@ paths:
           required: true
           description: Version of the specific dictionary type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of matching mil1553 variables.
@@ -5599,7 +5625,8 @@ paths:
           required: true
           description: The name of the mil1553 variable to return
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. 1553 details provided
@@ -5843,7 +5870,8 @@ paths:
           required: true
           description: The name of the mil1553 variable to update
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. The mil1553 variable is updated.
@@ -6032,7 +6060,8 @@ paths:
           required: true
           description: The name of the mil1553 variable to delete
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. Deletion.
@@ -6185,7 +6214,8 @@ paths:
                     items:
                       type: string
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "201":
           description: Success. VI Created.
@@ -6431,7 +6461,8 @@ paths:
           required: false
           description: Limits (partial match) the query on the name of the vac
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. a list of all verification activities
@@ -6595,7 +6626,8 @@ paths:
           required: true
           description: The unique id of a verification item
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. Details for a given verification item.
@@ -6788,7 +6820,8 @@ paths:
           required: true
           description: The unique id of a verification item to update
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. Updated a verification item.
@@ -6944,7 +6977,8 @@ paths:
           required: true
           description: The unique id of a verification item to delete
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. VI Deleted
@@ -7069,7 +7103,8 @@ paths:
                 type: string
         description: Array of VI ids to query for
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success
@@ -8446,7 +8481,8 @@ paths:
                                     required:
                                       - layout_type
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "201":
           description: Success. Custom Script Dictionary updated.
@@ -9851,7 +9887,8 @@ paths:
           required: false
           description: Limits (partial match) the query on script status
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. a list of all the custom scripts.
@@ -11210,7 +11247,8 @@ paths:
           required: true
           description: Unique id of the script.
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. Details on specific script.
@@ -13782,7 +13820,8 @@ paths:
           required: true
           description: Unique id of the script.
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. Custom Script Dictionary updated.
@@ -15132,7 +15171,8 @@ paths:
           required: true
           description: Unique id of the script.
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. Script deleted.
@@ -15274,7 +15314,8 @@ paths:
                 type: string
         description: A list of script IDs to query.
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. Returns custom scripts matching the provided IDs.
@@ -16672,7 +16713,8 @@ paths:
           description: Limits (partial match) the query on whether a step is enabled or
             disabled
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of all the built in steps in the palette.
@@ -16905,7 +16947,8 @@ paths:
           name: step_type
           required: true
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. Step Updated.
@@ -17122,7 +17165,8 @@ paths:
           required: false
           description: Limits (partial match) the query on steps in the palette
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. A list of all the custom steps in the palette.
@@ -17307,7 +17351,8 @@ paths:
                     type: string
                     description: The catagory or header for the step (e.g. Telemetry)
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "201":
           description: Success. Custom Scripts added to the palette.
@@ -17475,7 +17520,8 @@ paths:
           required: true
           description: step id to be retrieved
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. The details of a specific step in the palette.
@@ -17653,7 +17699,8 @@ paths:
           required: true
           description: step id to be updated
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "200":
           description: Success. Custom Script Dictionary updated.
@@ -17818,7 +17865,8 @@ paths:
           required: true
           description: step id to be deleted
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - config_mgmt
       responses:
         "204":
           description: Success. Step in step palette deleted.
@@ -17943,7 +17991,8 @@ paths:
                 type: string
         description: A list of step IDs to query.
       security:
-        - bearerAuth: []
+        - bearerAuth:
+            - basic
       responses:
         "200":
           description: Success. Returns custom steps matching the provided IDs.

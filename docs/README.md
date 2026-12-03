@@ -22,8 +22,8 @@ The process entry point is `src/app.js`, which starts the Fastify instance expor
 flowchart TD
     Client[API Client] -->|HTTP + JWT Bearer token| Fastify["Fastify instance (src/server.js)"]
     Fastify --> SwaggerUI["/api-docs (Swagger UI + JSON spec)"]
-    Fastify --> AuthPlugin["Auth plugin (src/plugins/auth.js)\ndecorates fastify.authenticate"]
-    AuthPlugin -->|preHandler on every route except /health| RoutePlugins
+    Fastify --> AuthPlugin["Auth plugin (src/plugins/auth.js)\ndecorates fastify.authenticate + requireScope"]
+    AuthPlugin -->|onRequest on every route except /health: RS256 token + basic or config_mgmt| RoutePlugins
     RoutePlugins["Route plugins (src/routes/*.js)"] -->|schema option| Schemas["JSON Schemas (src/schemas/*.js)"]
     RoutePlugins -->|fastify.db| ArangoPlugin["ArangoDB plugin (src/plugins/arangodb.js)\ndecorates fastify.db"]
     ArangoPlugin --> ArangoDB[(ArangoDB)]
@@ -58,4 +58,5 @@ To stay consistent with the codebase, this wiki always uses:
 - **Collection** — an ArangoDB collection, named exactly as in `COLLECTION_NAMES` (`src/config/env.js`): `dictionary`, `command`, `channel`, `evr`, `mil1553`, `vnv`, `custom_script`, `step_palette`.
 - **Built-in step** vs **custom step** — both live in the single `step_palette` collection; a document is treated as a *built-in step* if it has a `step_type` field (enumerated, seeded from `src/config/seed_builtin_steps.js`), and as a *custom step* if it has a `step_id` field (referencing a `custom_script` document).
 - **`fastify.db`** — the decorator added by `src/plugins/arangodb.js`, exposing the `arangojs` `Database` handle for the configured database.
-- **`fastify.authenticate`** — the decorator added by `src/plugins/auth.js`, used as a route `preHandler` to enforce JWT verification.
+- **`fastify.authenticate`** — the decorator added by `src/plugins/auth.js`, used as a route `onRequest` hook to enforce JWT (RS256) verification.
+- **`fastify.requireScope(scope)`** — the decorator added by `src/plugins/auth.js` that returns `403` unless the token carries `scope` (`basic` for reads, `config_mgmt` for writes).

@@ -59,10 +59,11 @@ export function makeCursor({ all = [], next = null, extra = undefined } = {}) {
  * The ArangoDB and auth collaborators are injected as mocks so the real
  * business logic in the handlers executes without any real I/O.
  */
-export async function buildTestApp(routePlugin, { db, authenticate, prefix = '/api/v4' } = {}) {
+export async function buildTestApp(routePlugin, { db, authenticate, requireScope, prefix = '/api/v4' } = {}) {
   const app = Fastify();
   app.decorate('db', db ?? createMockDb());
   app.decorate('authenticate', authenticate ?? (async () => {}));
+  app.decorate('requireScope', requireScope ?? (() => async () => {}));
   await app.register(routePlugin, { prefix });
   await app.ready();
   return app;

@@ -41,7 +41,8 @@ If `arangoPlugin` throws (connection failure, `listDatabases()` rejection, etc.)
 |---|---|---|
 | Entry point | `src/app.js` | Starts the server, handles top-level startup failure |
 | Fastify instance & wiring | `src/server.js` | Logger config, plugin registration order, global error handler, Swagger, route mounting |
-| Auth plugin | `src/plugins/auth.js` | Verifies JWT bearer tokens; decorates `fastify.authenticate` |
+| Auth plugin | `src/plugins/auth.js` | Verifies RS256 JWT bearer tokens; decorates `fastify.authenticate` and `fastify.requireScope` |
+| Error replies | `src/utils/errorReply.js` | `sendError`: logs the real error, sends a generic message with a reference |
 | ArangoDB plugin | `src/plugins/arangodb.js` | Connects to ArangoDB, bootstraps schema (DB/collections/indexes), seeds `step_palette`; decorates `fastify.db` |
 | Route plugins | `src/routes/*.js` | HTTP handlers, AQL queries, request/response shaping |
 | Schemas | `src/schemas/*.js` | JSON Schema used for Fastify request validation, response serialization, and Swagger generation |
@@ -50,7 +51,7 @@ If `arangoPlugin` throws (connection failure, `listDatabases()` rejection, etc.)
 ## Plugin registration order (from `src/server.js`)
 
 ```js
-fastify.register(authPlugin, { secret: PUBLIC_PEM });   // decorates fastify.authenticate
+fastify.register(authPlugin, { secret: PUBLIC_PEM });   // decorates fastify.authenticate and fastify.requireScope
 fastify.register(arangoPlugin);                          // decorates fastify.db
 fastify.register(fastifySwagger, { ... });
 fastify.register(fastifySwaggerUi, { routePrefix: '/api-docs', ... });
@@ -63,7 +64,7 @@ fastify.register(customScriptRoutes, { prefix: 'api/v4' });
 fastify.register(stepPaletteRoutes, { prefix: 'api/v4' });
 ```
 
-Both `authPlugin` and `arangoPlugin` are wrapped with [`fastify-plugin`](https://www.npmjs.com/package/fastify-plugin) (`fp(...)`), which is why `fastify.db` and `fastify.authenticate` are visible to route plugins registered afterward even though Fastify plugins are normally encapsulated. Route plugins access their required collection(s) via `fastify.db.collection('<name>')` at plugin-registration time (e.g. `const collection = fastify.db.collection('dictionary')` in `dictionary.js`), meaning `arangoPlugin` must finish registering — and therefore finish its full bootstrap sequence — before route plugins are registered, since `fastify.db` would otherwise be `undefined`.
+Both `authPlugin` and `arangoPlugin` are wrapped with [`fastify-plugin`](https://www.npmjs.com/package/fastify-plugin) (`fp(...)`), which is why `fastify.db`, `fastify.authenticate` and `fastify.requireScope` are visible to route plugins registered afterward even though Fastify plugins are normally encapsulated. Route plugins access their required collection(s) via `fastify.db.collection('<name>')` at plugin-registration time (e.g. `const collection = fastify.db.collection('dictionary')` in `dictionary.js`), meaning `arangoPlugin` must finish registering — and therefore finish its full bootstrap sequence — before route plugins are registered, since `fastify.db` would otherwise be `undefined`.
 
 **Observed detail:** `health.js` is registered with prefix `'/api/v4'` (leading slash) while the other five route plugins use `'api/v4'` (no leading slash). Fastify normalizes route prefixes regardless, so both resolve to the same effective path; this is a cosmetic inconsistency in `server.js`, not a functional difference.
 
